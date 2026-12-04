@@ -1,0 +1,195 @@
+// Deterministic screenshot staging. A `?shot=` query parameter puts
+// the game into a composed, frozen moment — cover, surface, chart,
+// or dock — then raises window.__shotReady for the capture pipeline.
+// These are real game states, arranged the way a good expedition
+// would actually reach them.
+import { buildSurface } from './world.js';
+import { createRover } from './rover.js';
+import { spawnParticle, updateParticles } from './ship.js';
+
+export function parseShotRequest() {
+  const params = new URLSearchParams(window.location.search);
+  const shot = params.get('shot');
+  const seed = Number(params.get('seed') ?? 7);
+  return { shot, seed: Number.isFinite(seed) ? seed : 7 };
+}
+
+function setLog(state, entries) {
+  state.exp.log = entries.map(([at, text]) => ({ at, text }));
+}
+
+function chartWorlds(state, ids) {
+  for (const planet of state.sector.planets) {
+    if (ids.includes(planet.id)) planet.charted = true;
+  }
+  state.exp.chartedCount = ids.length;
+}
+
+function stageCover(state) {
+  const vesper = state.sector.planets[0];
+  const miren = state.sector.planets[1];
+  chartWorlds(state, ['vesper', 'miren', 'threnos']);
+  state.mode = 'space';
+  state.time = 214;
+  state.exp.data = 137;
+  state.exp.dataEarned = 226;
+  state.exp.samples = 4;
+  state.exp.stageIndex = 1;
+  state.ship.fuel = 68;
+  state.ship.oxygen = 82;
+  state.ship.hull = 91;
+  state.ship.x = vesper.x - 432;
+  state.ship.y = vesper.y + 34;
+  state.ship.vx = 42;
+  state.ship.vy = 18;
+  state.ship.angle = 0.32;
+  state.ship.thrustLevel = 1;
+  state.ship.boosting = true;
+  state.ship.scanning = true;
+  vesper.scanProgress = 0.62;
+  state.ship.scanTarget = { target: vesper, kind: 'ring', surfaceDistance: 120, duration: 2.6 };
+  state.waypoint = { x: miren.x, y: miren.y, label: 'Miren' };
+  state.camera.x = state.ship.x + 218;
+  state.camera.y = state.ship.y - 8;
+  state.camera.zoom = 1;
+  state.exp.toast = { text: 'DISCOVERY — Vesper Prime ring resonance mapped', until: state.time + 999 };
+  setLog(state, [
+    [193, 'Contract complete: Chart 3 worlds +30 DATA'],
+    [162, 'Sample secured: tide crystals +10 DATA'],
+    [131, 'Charted Miren — Ocean world'],
+    [100, 'Amber storms circle a calm, bright eye.'],
+    [69, 'Charted Vesper Prime — Ringed gas giant'],
+    [38, 'Expedition launched from Anchorhold Station.'],
+  ]);
+  state.promptText = 'Scanning Vesper Prime ring resonance…';
+}
+
+function stageSurface(state) {
+  const miren = state.sector.planets[1];
+  chartWorlds(state, ['vesper', 'miren']);
+  state.mode = 'surface';
+  state.time = 312;
+  state.exp.data = 96;
+  state.exp.dataEarned = 150;
+  state.exp.samples = 3;
+  state.exp.stageIndex = 1;
+  state.currentPlanet = miren;
+  state.surface = buildSurface(miren, state.sector.seed);
+  state.rover = createRover(state.surface);
+  const nodes = state.surface.nodes;
+  const heroNode = nodes.reduce((best, node) =>
+    Math.hypot(node.x, node.y) < Math.hypot(best.x, best.y) ? node : best, nodes[0]);
+  state.rover.x = heroNode.x - 96;
+  state.rover.y = heroNode.y + 40;
+  state.rover.heading = Math.atan2(heroNode.y - state.rover.y, heroNode.x - state.rover.x);
+  state.rover.oxygen = 74;
+  nodes.forEach((node, index) => {
+    if (node !== heroNode && index % 3 === 2) node.taken = true;
+  });
+  state.camera.x = (state.rover.x + state.surface.pad.x) / 2 + 30;
+  state.camera.y = (state.rover.y + state.surface.pad.y) / 2;
+  state.camera.zoom = 1.18;
+  state.exp.toast = { text: 'SAMPLE — tide crystals secured · +10 DATA', until: state.time + 999 };
+  setLog(state, [
+    [298, 'Sample secured: tide crystals +10 DATA'],
+    [264, 'Landed on Miren — rover deployed.'],
+    [231, 'Charted Miren — Ocean world'],
+    [205, 'Shallow seas glitter with tide crystals.'],
+    [172, 'Charted Vesper Prime — Ringed gas giant'],
+    [140, 'Expedition launched from Anchorhold Station.'],
+  ]);
+  state.promptText = 'Gather glowing sample nodes';
+}
+
+function stageChart(state) {
+  const miren = state.sector.planets[1];
+  chartWorlds(state, ['vesper', 'miren', 'threnos']);
+  state.sector.sites[0].investigated = true;
+  state.sector.sites[0].charted = true;
+  state.mode = 'space';
+  state.chartOpen = true;
+  state.time = 486;
+  state.exp.data = 164;
+  state.exp.dataEarned = 330;
+  state.exp.samples = 6;
+  state.exp.sitesDone = 1;
+  state.exp.stageIndex = 3;
+  state.ship.x = 520;
+  state.ship.y = 540;
+  state.ship.angle = 0.5;
+  state.ship.fuel = 74;
+  state.ship.oxygen = 88;
+  state.ship.hull = 93;
+  state.waypoint = { x: miren.x, y: miren.y, label: 'Miren' };
+  state.camera.x = state.ship.x;
+  state.camera.y = state.ship.y;
+  setLog(state, [
+    [462, 'Investigated Hollow Saint +80 DATA'],
+    [430, 'The Hollow Saint drifts silent, logs intact.'],
+    [388, 'Contract complete: Recover 6 samples +30 DATA'],
+    [340, 'Sample secured: cryo cores +10 DATA'],
+    [296, 'Charted Threnos — Ice world'],
+    [240, 'Charted Miren — Ocean world'],
+  ]);
+}
+
+function stageDock(state) {
+  chartWorlds(state, ['vesper', 'miren', 'threnos']);
+  state.mode = 'dock';
+  state.time = 400;
+  state.exp.data = 137;
+  state.exp.dataEarned = 226;
+  state.exp.samples = 4;
+  state.exp.stageIndex = 1;
+  state.upgrades = ['ion-engine', 'deep-scanner'];
+  state.ship.x = state.sector.station.x + 96;
+  state.ship.y = state.sector.station.y + 44;
+  state.ship.angle = -0.4;
+  state.ship.fuel = 54;
+  state.ship.oxygen = 100;
+  state.ship.hull = 82;
+  state.camera.x = state.sector.station.x + 150;
+  state.camera.y = state.sector.station.y + 8;
+  state.camera.zoom = 1.5;
+  setLog(state, [
+    [398, 'Docked at Anchorhold Station.'],
+    [372, 'Upgrade fitted: Deep Scanner.'],
+    [340, 'Sample secured: tide crystals +10 DATA'],
+    [301, 'Charted Threnos — Ice world'],
+    [255, 'Contract complete: Chart 3 worlds +30 DATA'],
+    [210, 'Charted Miren — Ocean world'],
+  ]);
+}
+
+export function stageShot(state, shotName) {
+  state.stagedShot = shotName;
+  if (shotName === 'cover') stageCover(state);
+  else if (shotName === 'surface') stageSurface(state);
+  else if (shotName === 'chart') stageChart(state);
+  else if (shotName === 'dock') stageDock(state);
+  else stageCover(state);
+}
+
+// A light animation pass for staged shots: plume particles and time
+// advance so the frozen frame still breathes, then main.js stops.
+export function updateShotFrame(state, dt) {
+  state.time += dt;
+  const ship = state.ship;
+  if (state.mode === 'space' && ship.thrustLevel > 0) {
+    for (let i = 0; i < 3; i++) {
+      const spread = (Math.sin(state.time * 31 + i * 2.3)) * 0.16;
+      const back = ship.angle + Math.PI + spread;
+      spawnParticle(state, {
+        x: ship.x + Math.cos(ship.angle + Math.PI) * 16,
+        y: ship.y + Math.sin(ship.angle + Math.PI) * 16,
+        vx: Math.cos(back) * 150,
+        vy: Math.sin(back) * 150,
+        maxLife: 0.5,
+        size: 4,
+        color: 'rgba(140,220,255,0.8)',
+        kind: 'thrust',
+      });
+    }
+  }
+  updateParticles(state, dt);
+}

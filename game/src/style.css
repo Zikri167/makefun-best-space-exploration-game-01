@@ -1,0 +1,43 @@
+/* The Amber Reach — page shell. The game itself is drawn on the canvas;
+   this sheet only centres the stage on a deep-space backdrop. */
+:root {
+  --deep-space: #070d1f;
+  --amber: #f2b24a;
+  --cream: #f4ecd9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--deep-space);
+  color: var(--cream);
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  overflow: hidden;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(1200px 700px at 70% 20%, rgba(87, 214, 201, 0.07), transparent 60%),
+    radial-gradient(900px 600px at 15% 85%, rgba(242, 178, 74, 0.06), transparent 60%),
+    var(--deep-space);
+}
+
+#game-canvas {
+  display: block;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--deep-space);
+  box-shadow: 0 0 0 1px rgba(242, 178, 74, 0.25), 0 24px 80px rgba(0, 0, 0, 0.55);
+  cursor: crosshair;
+}
