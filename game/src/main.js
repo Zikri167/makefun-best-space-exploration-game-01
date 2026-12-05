@@ -57,7 +57,7 @@ function launchExpedition() {
   state.time = 0;
   state.flare.nextAt = 78;
   addLogEntry(state, 'Expedition launched from Anchorhold Station.');
-  showToast(state, 'Expedition launched — chart 3 worlds');
+  showToast(state, 'Expedition launched — chart 4 worlds');
   playUiClick();
 }
 
@@ -128,7 +128,9 @@ function handleDockInput() {
   }
   const services = dockServicesModel(state);
   for (let i = 0; i < services.length; i++) {
-    if (keyTapped(`Digit${i + 1}`) && buyDockService(state, services[i].id)) playUiClick();
+    // Ten services: keys 1-9 buy the first nine, 0 buys the tenth.
+    const keyName = i === 9 ? 'Digit0' : `Digit${i + 1}`;
+    if (keyTapped(keyName) && buyDockService(state, services[i].id)) playUiClick();
   }
   if (keyTapped('KeyF', 'KeyE')) leaveDock();
 }
@@ -224,7 +226,8 @@ function updateComets(dt) {
 }
 
 function stepGame(dt) {
-  if (keyTapped('Digit0')) toggleMute();
+  // Docked, 0 buys the tenth service instead of toggling mute.
+  if (keyTapped('Digit0') && state.mode !== 'dock') toggleMute();
 
   if (state.mode === 'title') {
     state.time += dt;

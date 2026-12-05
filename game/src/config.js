@@ -89,9 +89,12 @@ export const UPGRADE_CATALOG = [
   { id: 'deep-scanner', name: 'Deep Scanner', price: 80, blurb: 'Scan range +60%, scan speed +40%' },
   { id: 'plated-hull', name: 'Plated Hull', price: 90, blurb: 'Hull +60, collision damage -30%' },
   { id: 'rover-treads', name: 'Rover Treads', price: 70, blurb: 'Rover +40% speed, hazards bite half' },
+  { id: 'survey-drone', name: 'Survey Drone', price: 85, blurb: 'Drone: samples +10 DATA, node beacon' },
+  { id: 'flare-shield', name: 'Flare Shielding', price: 85, blurb: 'Solar flares wash over the hull harmlessly' },
+  { id: 'cargo-bay', name: 'Cargo Bay', price: 75, blurb: 'Rover O2 +30 s, samples score double at filing' },
 ];
 
-// The six worlds of the Amber Reach. x/y are sector units from Anchorhold.
+// The nine worlds of the Amber Reach. x/y are sector units from Anchorhold.
 export const PLANET_DEFINITIONS = [
   {
     id: 'vesper', name: 'Vesper Prime', kind: 'gas-giant', classLabel: 'Ringed gas giant',
@@ -129,6 +132,24 @@ export const PLANET_DEFINITIONS = [
     base: '#8f6fe8', light: '#d9c2ff', dark: '#3c2470', accent: '#f2e6ff',
     chartLine: 'Violet prisms ring like struck glass.',
   },
+  {
+    id: 'sylvara', name: 'Sylvara', kind: 'jungle', classLabel: 'Jungle world',
+    x: -350, y: -2100, radius: 92, landable: true, sampleName: 'spore pods',
+    base: '#2e7d46', light: '#9fe8a8', dark: '#0f3a22', accent: '#d8ffd0',
+    chartLine: 'A green canopy breathes spore-light into orbit.',
+  },
+  {
+    id: 'auralis', name: 'Auralis', kind: 'aurora', classLabel: 'Aurora world',
+    x: 2350, y: 250, radius: 84, landable: true, sampleName: 'aurora shards',
+    base: '#2a6f8f', light: '#a8f0e0', dark: '#123a5c', accent: '#c8ffe8',
+    chartLine: 'Aurora curtains comb the polar snowfields.',
+  },
+  {
+    id: 'umbra', name: 'Umbra', kind: 'obsidian', classLabel: 'Obsidian world',
+    x: -2050, y: 1850, radius: 78, landable: true, sampleName: 'obsidian hearts',
+    base: '#3a3f52', light: '#9aa4c8', dark: '#0c0e18', accent: '#ffb37a',
+    chartLine: 'Black glass plains tick as they cool.',
+  },
 ];
 
 export const SITE_DEFINITIONS = [
@@ -145,8 +166,8 @@ export const SITE_DEFINITIONS = [
 ];
 
 export const CONTRACT_STAGES = [
-  { id: 'chart-three', title: 'Chart 3 worlds', hint: 'Fly close and hold E to scan a world.', goal: 3 },
-  { id: 'recover-samples', title: 'Recover 6 samples', hint: 'Land with L, drive the rover, gather glowing nodes.', goal: 6 },
+  { id: 'chart-three', title: 'Chart 4 worlds', hint: 'Fly close and hold E to scan a world. Nine worlds await.', goal: 4 },
+  { id: 'recover-samples', title: 'Recover 9 samples', hint: 'Land with L, drive the rover, gather glowing nodes.', goal: 9 },
   { id: 'hollow-saint', title: 'Investigate the Hollow Saint', hint: 'Find the derelict ship west of Anchorhold and scan it.', goal: 1 },
   { id: 'the-choir', title: 'Scan The Choir anomaly', hint: 'Trace the signal to the far north-east and scan it.', goal: 1 },
   { id: 'return-home', title: 'Return to Anchorhold Station', hint: 'Dock with F to complete the expedition.', goal: 1 },

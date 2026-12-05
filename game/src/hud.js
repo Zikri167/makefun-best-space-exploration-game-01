@@ -39,7 +39,7 @@ function drawResourcePanel(ctx, state) {
   const x = 14;
   const y = 14;
   const width = 252;
-  const height = state.mode === 'surface' ? 148 : 122;
+  const height = state.mode === 'surface' ? 166 : 140;
   drawPanel(ctx, x, y, width, height);
   ctx.font = '700 13px system-ui, sans-serif';
   ctx.textAlign = 'left';
@@ -60,11 +60,12 @@ function drawResourcePanel(ctx, state) {
     drawResourceBar(ctx, x + 12, y + 68, width - 24, 'O2', state.ship.oxygen, maxOxygenOf(state), state.time);
     drawResourceBar(ctx, x + 12, y + 92, width - 24, 'HULL', state.ship.hull, maxHullOf(state), state.time);
   }
-  ctx.font = '700 12px ui-monospace, monospace';
+  ctx.font = '700 11.5px ui-monospace, monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText(`SAMPLES ${state.exp.samples}`, x + 12, y + height - 10);
-  ctx.fillText(`DATA ${state.exp.data}`, x + 118, y + height - 10);
+  ctx.fillText(`SAMPLES ${state.exp.samples}`, x + 12, y + height - 28);
+  ctx.fillText(`WORLDS ${state.exp.chartedCount}/${state.sector.planets.length}`, x + 128, y + height - 28);
+  ctx.fillText(`DATA ${state.exp.data}`, x + 12, y + height - 10);
   ctx.textAlign = 'right';
   ctx.fillText(formatMissionClock(state.time), x + width - 12, y + height - 10);
 }
@@ -164,7 +165,9 @@ function drawToast(ctx, state) {
 function nearestBodyForCard(state) {
   if (state.ship.scanTarget) return state.ship.scanTarget.target;
   let best = null;
-  let bestDistance = 720;
+  // The survey drone's long-range assay keeps a target card on
+  // bodies well beyond the naked-eye card range.
+  let bestDistance = state.upgrades.includes('survey-drone') ? 1500 : 720;
   for (const body of [...state.sector.planets, ...state.sector.sites]) {
     const distance = distanceBetween(state.ship, body) - body.r;
     if (distance < bestDistance) {
@@ -236,7 +239,7 @@ function drawDiscoveryLog(ctx, state) {
   // moves under the resource panel on the left.
   const docked = state.mode === 'dock';
   const x = docked ? 14 : VIEW_WIDTH - width - 14;
-  const y = docked ? 148 : state.mode === 'surface' ? 14 : 128;
+  const y = docked ? 166 : state.mode === 'surface' ? 14 : 128;
   const entries = state.exp.log.slice(0, 5);
   const height = 34 + entries.length * 30;
   drawPanel(ctx, x, y, width, height);
@@ -383,7 +386,7 @@ function drawPromptAndHints(ctx, state) {
   const hints = state.mode === 'surface'
     ? 'WASD drive · E scan obelisk · L lift off at pad · M chart · 0 mute'
     : state.mode === 'dock'
-      ? 'Click a service or press 1–7 · F / E undock · 0 mute'
+      ? 'Click a service or press 1–9, 0 · F / E undock'
       : 'W thrust · A/D turn · Shift boost · Space brake · E scan/dock · L land · click sets course · T autopilot · M chart';
   ctx.fillText(hints, VIEW_WIDTH / 2, VIEW_HEIGHT - 14);
 }
@@ -401,7 +404,7 @@ export function drawHud(ctx, state) {
 
 // ---- dock panel -------------------------------------------------------------
 
-const DOCK_PANEL = { x: 862, y: 128, width: 404, rowHeight: 54, headerHeight: 84 };
+const DOCK_PANEL = { x: 862, y: 104, width: 404, rowHeight: 42, headerHeight: 78 };
 
 export function dockButtonRects(state) {
   const rects = [];
@@ -453,17 +456,17 @@ function drawDockPanel(ctx, state) {
     ctx.stroke();
     ctx.font = '700 12px ui-monospace, monospace';
     ctx.fillStyle = PALETTE.creamDim;
-    ctx.fillText(String(index + 1), rect.x + 10, rect.y + 28);
-    ctx.font = '700 14px system-ui, sans-serif';
+    ctx.fillText(index === 9 ? '0' : String(index + 1), rect.x + 10, rect.y + 22);
+    ctx.font = '700 13.5px system-ui, sans-serif';
     ctx.fillStyle = service.disabled && !service.owned ? PALETTE.creamDim : PALETTE.cream;
-    ctx.fillText(service.name, rect.x + 30, rect.y + 20);
-    ctx.font = '11.5px system-ui, sans-serif';
+    ctx.fillText(service.name, rect.x + 30, rect.y + 16);
+    ctx.font = '10.5px system-ui, sans-serif';
     ctx.fillStyle = PALETTE.creamDim;
-    ctx.fillText(service.detail, rect.x + 30, rect.y + 37);
-    ctx.font = '700 13px ui-monospace, monospace';
+    ctx.fillText(service.detail, rect.x + 30, rect.y + 30);
+    ctx.font = '700 12.5px ui-monospace, monospace';
     ctx.textAlign = 'right';
     ctx.fillStyle = service.owned ? PALETTE.teal : PALETTE.amberSoft;
-    ctx.fillText(service.owned ? 'OWNED' : `${service.price} DATA`, rect.x + rect.width - 12, rect.y + 28);
+    ctx.fillText(service.owned ? 'OWNED' : `${service.price} DATA`, rect.x + rect.width - 12, rect.y + 22);
     ctx.textAlign = 'left';
   });
 
@@ -493,7 +496,7 @@ export function drawTitleOverlay(ctx, state) {
   ctx.fillText('Starfall Cartographer', VIEW_WIDTH / 2, 228);
   ctx.font = '15px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText('Captain the ISV Lantern. Chart six worlds, recover samples,', VIEW_WIDTH / 2, 268);
+  ctx.fillText('Captain the ISV Lantern. Chart nine worlds, recover samples,', VIEW_WIDTH / 2, 268);
   ctx.fillText('investigate the Hollow Saint and The Choir — then bring her home.', VIEW_WIDTH / 2, 290);
   const pulse = 0.75 + 0.25 * Math.sin(state.time * 3);
   ctx.font = '700 20px system-ui, sans-serif';
@@ -549,7 +552,7 @@ export function drawEndOverlay(ctx, state, victory) {
     ctx.font = '14px ui-monospace, monospace';
     ctx.fillStyle = PALETTE.creamDim;
     ctx.fillText(
-      `Worlds charted ${state.exp.chartedCount}/6 · Samples ${state.exp.samples} · Data earned ${state.exp.dataEarned} · Sites ${state.exp.sitesDone}/2 · ${formatMissionClock(state.time)}`,
+      `Worlds charted ${state.exp.chartedCount}/${state.sector.planets.length} · Samples ${state.exp.samples} · Data earned ${state.exp.dataEarned} · Sites ${state.exp.sitesDone}/${state.sector.sites.length} · ${formatMissionClock(state.time)}`,
       VIEW_WIDTH / 2, 420,
     );
   }

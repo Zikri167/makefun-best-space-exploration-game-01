@@ -28,13 +28,14 @@ function chartWorlds(state, ids) {
 function stageCover(state) {
   const vesper = state.sector.planets[0];
   const miren = state.sector.planets[1];
-  chartWorlds(state, ['vesper', 'miren', 'threnos']);
+  chartWorlds(state, ['vesper', 'miren', 'threnos', 'sylvara', 'caldera']);
   state.mode = 'space';
   state.time = 214;
-  state.exp.data = 137;
-  state.exp.dataEarned = 226;
-  state.exp.samples = 4;
+  state.exp.data = 168;
+  state.exp.dataEarned = 318;
+  state.exp.samples = 5;
   state.exp.stageIndex = 1;
+  state.upgrades = ['survey-drone'];
   state.ship.fuel = 68;
   state.ship.oxygen = 82;
   state.ship.hull = 91;
@@ -63,28 +64,29 @@ function stageCover(state) {
   state.waypoint = { x: miren.x, y: miren.y, label: 'Miren' };
   state.camera.x = state.ship.x + 218;
   state.camera.y = state.ship.y - 8;
-  state.camera.zoom = 1;
+  state.camera.zoom = 0.96;
   state.exp.toast = { text: 'DISCOVERY — Vesper Prime ring resonance mapped', until: state.time + 999, bodyId: 'vesper' };
   setLog(state, [
-    [193, 'Contract complete: Chart 3 worlds +30 DATA'],
-    [162, 'Sample secured: tide crystals +10 DATA'],
-    [131, 'Charted Miren — Ocean world'],
-    [100, 'Amber storms circle a calm, bright eye.'],
-    [69, 'Charted Vesper Prime — Ringed gas giant'],
-    [38, 'Expedition launched from Anchorhold Station.'],
+    [201, 'Sample secured: spore pods (drone assay) +20 DATA'],
+    [176, 'Charted Sylvara — Jungle world'],
+    [148, 'Contract complete: Chart 4 worlds +30 DATA'],
+    [119, 'Charted Caldera-9 — Volcanic world'],
+    [88, 'Charted Miren — Ocean world'],
+    [52, 'Charted Vesper Prime — Ringed gas giant'],
   ]);
   state.promptText = 'Scanning Vesper Prime ring resonance…';
 }
 
 function stageSurface(state) {
   const miren = state.sector.planets[1];
-  chartWorlds(state, ['vesper', 'miren']);
+  chartWorlds(state, ['vesper', 'miren', 'sylvara']);
   state.mode = 'surface';
   state.time = 312;
-  state.exp.data = 96;
-  state.exp.dataEarned = 150;
-  state.exp.samples = 3;
+  state.exp.data = 124;
+  state.exp.dataEarned = 214;
+  state.exp.samples = 4;
   state.exp.stageIndex = 1;
+  state.upgrades = ['survey-drone'];
   state.currentPlanet = miren;
   state.surface = buildSurface(miren, state.sector.seed);
   state.rover = createRover(state.surface);
@@ -114,31 +116,33 @@ function stageSurface(state) {
   state.camera.x = (state.rover.x + state.surface.pad.x) / 2 + 30;
   state.camera.y = (state.rover.y + state.surface.pad.y) / 2;
   state.camera.zoom = 1.18;
-  state.exp.toast = { text: 'SAMPLE — tide crystals secured · +10 DATA', until: state.time + 999, bodyId: 'miren' };
+  state.exp.toast = { text: 'SAMPLE — tide crystals secured · +20 DATA', until: state.time + 999, bodyId: 'miren' };
   setLog(state, [
-    [298, 'Sample secured: tide crystals +10 DATA'],
+    [298, 'Sample secured: tide crystals (drone assay) +20 DATA'],
     [264, 'Landed on Miren — rover deployed.'],
-    [231, 'Charted Miren — Ocean world'],
-    [205, 'Shallow seas glitter with tide crystals.'],
-    [172, 'Charted Vesper Prime — Ringed gas giant'],
-    [140, 'Expedition launched from Anchorhold Station.'],
+    [231, 'Charted Sylvara — Jungle world'],
+    [205, 'A green canopy breathes spore-light into orbit.'],
+    [172, 'Charted Miren — Ocean world'],
+    [140, 'Charted Vesper Prime — Ringed gas giant'],
   ]);
   state.promptText = 'Gather glowing sample nodes';
 }
 
 function stageChart(state) {
   const miren = state.sector.planets[1];
-  chartWorlds(state, ['vesper', 'miren', 'threnos']);
+  chartWorlds(state, ['vesper', 'miren', 'threnos', 'sylvara', 'caldera']);
   state.sector.sites[0].investigated = true;
   state.sector.sites[0].charted = true;
   state.mode = 'space';
   state.chartOpen = true;
   state.time = 486;
-  state.exp.data = 164;
-  state.exp.dataEarned = 330;
-  state.exp.samples = 6;
+  state.exp.data = 212;
+  state.exp.dataEarned = 468;
+  state.exp.samples = 7;
   state.exp.sitesDone = 1;
+  state.exp.ruinsScanned = 1;
   state.exp.stageIndex = 3;
+  state.upgrades = ['survey-drone', 'long-tank'];
   state.ship.x = 520;
   state.ship.y = 540;
   state.ship.angle = 0.5;
@@ -151,22 +155,22 @@ function stageChart(state) {
   setLog(state, [
     [462, 'Investigated Hollow Saint +80 DATA'],
     [430, 'The Hollow Saint drifts silent, logs intact.'],
-    [388, 'Contract complete: Recover 6 samples +30 DATA'],
-    [340, 'Sample secured: cryo cores +10 DATA'],
-    [296, 'Charted Threnos — Ice world'],
-    [240, 'Charted Miren — Ocean world'],
+    [388, 'Sample secured: ember shards (drone assay) +20 DATA'],
+    [340, 'Charted Caldera-9 — Volcanic world'],
+    [296, 'Charted Sylvara — Jungle world'],
+    [240, 'Charted Threnos — Ice world'],
   ]);
 }
 
 function stageDock(state) {
-  chartWorlds(state, ['vesper', 'miren', 'threnos']);
+  chartWorlds(state, ['vesper', 'miren', 'threnos', 'sylvara']);
   state.mode = 'dock';
   state.time = 400;
-  state.exp.data = 137;
-  state.exp.dataEarned = 226;
-  state.exp.samples = 4;
+  state.exp.data = 186;
+  state.exp.dataEarned = 372;
+  state.exp.samples = 5;
   state.exp.stageIndex = 1;
-  state.upgrades = ['ion-engine', 'deep-scanner'];
+  state.upgrades = ['ion-engine', 'deep-scanner', 'survey-drone'];
   state.ship.x = state.sector.station.x + 96;
   state.ship.y = state.sector.station.y + 44;
   state.ship.angle = -0.4;
@@ -178,11 +182,11 @@ function stageDock(state) {
   state.camera.zoom = 1.5;
   setLog(state, [
     [398, 'Docked at Anchorhold Station.'],
-    [372, 'Upgrade fitted: Deep Scanner.'],
-    [340, 'Sample secured: tide crystals +10 DATA'],
-    [301, 'Charted Threnos — Ice world'],
-    [255, 'Contract complete: Chart 3 worlds +30 DATA'],
-    [210, 'Charted Miren — Ocean world'],
+    [372, 'Upgrade fitted: Survey Drone.'],
+    [340, 'Sample secured: spore pods (drone assay) +20 DATA'],
+    [301, 'Charted Sylvara — Jungle world'],
+    [255, 'Contract complete: Chart 4 worlds +30 DATA'],
+    [210, 'Charted Threnos — Ice world'],
   ]);
 }
 

@@ -210,6 +210,9 @@ function updateSolarFlare(state, dt) {
     if (shelter) {
       addLogEntry(state, `Flare washed past; ${shelter.name} shielded the Lantern.`);
       showToast(state, `FLARE — ${shelter.name} shielded the Lantern`);
+    } else if (ownsUpgrade(state, 'flare-shield')) {
+      addLogEntry(state, 'Flare shielding held — the wave broke over the hull.');
+      showToast(state, 'FLARE — shielding held, hull untouched');
     } else {
       damageHull(state, SHIP_TUNING.flareDamage, 'Solar flare scorched the hull');
       state.camera.shake = Math.max(state.camera.shake, 7);

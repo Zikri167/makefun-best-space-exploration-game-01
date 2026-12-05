@@ -62,6 +62,15 @@ const MOON_CATALOG = {
   lumen: [
     { name: 'Shard', orbitScale: 2.0, size: 11, speed: 0.066, tint: '#e6d5ff' },
   ],
+  sylvara: [
+    { name: 'Fern', orbitScale: 2.05, size: 12, speed: 0.058, tint: '#d8ffd0' },
+  ],
+  auralis: [
+    { name: 'Veil', orbitScale: 2.2, size: 11, speed: 0.05, tint: '#c8ffe8' },
+  ],
+  umbra: [
+    { name: 'Cinder', orbitScale: 1.95, size: 10, speed: 0.072, tint: '#ffb37a' },
+  ],
 };
 
 function buildMoons(random, definition) {
@@ -212,8 +221,9 @@ export function buildSurface(planet, sectorSeed) {
   }
 
   const hazards = [];
-  if (planet.kind === 'volcanic' || planet.kind === 'ice') {
-    const hazardCount = planet.kind === 'volcanic' ? 6 : 7;
+  const hazardKinds = { volcanic: 6, ice: 7, jungle: 6, obsidian: 6, aurora: 5 };
+  if (hazardKinds[planet.kind]) {
+    const hazardCount = hazardKinds[planet.kind];
     for (let i = 0; i < hazardCount; i++) {
       const angle = randomRange(random, 0, Math.PI * 2);
       const distance = randomRange(random, 240, reach - 260);
@@ -302,6 +312,49 @@ export function buildSurface(planet, sectorSeed) {
     }
   }
 
+  // Signature terrain for the outer worlds: jungle canopy crowns,
+  // aurora light ribbons pooling on snow, obsidian glass shards.
+  const features = [];
+  if (planet.kind === 'jungle') {
+    for (let i = 0; i < 46; i++) {
+      const angle = randomRange(random, 0, Math.PI * 2);
+      const distance = Math.sqrt(random()) * (reach - 90);
+      features.push({
+        kind: 'canopy',
+        x: Math.cos(angle) * distance,
+        y: Math.sin(angle) * distance,
+        r: randomRange(random, 34, 86),
+        shade: randomRange(random, 0.7, 1.2),
+        phase: randomRange(random, 0, Math.PI * 2),
+      });
+    }
+  } else if (planet.kind === 'aurora') {
+    for (let i = 0; i < 7; i++) {
+      features.push({
+        kind: 'ribbon',
+        x: randomRange(random, -reach * 0.8, reach * 0.8),
+        y: randomRange(random, -reach * 0.8, reach * 0.8),
+        length: randomRange(random, 420, 900),
+        bend: randomRange(random, -160, 160),
+        hue: i % 3,
+        phase: randomRange(random, 0, Math.PI * 2),
+      });
+    }
+  } else if (planet.kind === 'obsidian') {
+    for (let i = 0; i < 60; i++) {
+      const angle = randomRange(random, 0, Math.PI * 2);
+      const distance = Math.sqrt(random()) * (reach - 70);
+      features.push({
+        kind: 'shard',
+        x: Math.cos(angle) * distance,
+        y: Math.sin(angle) * distance,
+        size: randomRange(random, 10, 30),
+        turn: randomRange(random, 0, Math.PI * 2),
+        glow: random() < 0.35,
+      });
+    }
+  }
+
   planet.surface = {
     planetId: planet.id,
     pad: { x: 0, y: 0 },
@@ -313,6 +366,7 @@ export function buildSurface(planet, sectorSeed) {
     speckles,
     crates,
     pools,
+    features,
   };
   return planet.surface;
 }
