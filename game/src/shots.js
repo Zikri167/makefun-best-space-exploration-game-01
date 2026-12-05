@@ -45,14 +45,26 @@ function stageCover(state) {
   state.ship.angle = 0.32;
   state.ship.thrustLevel = 1;
   state.ship.boosting = true;
+  state.ship.rcsSide = 1;
   state.ship.scanning = true;
+  // Stage the sector's living details inside the cover frame: the
+  // Amber Comet crossing above the Lantern, and Vesper's moons on
+  // the lit side of their orbits where the camera can see them.
+  const heroComet = state.sector.comets[0];
+  heroComet.x = vesper.x - 374;
+  heroComet.y = vesper.y - 154;
+  heroComet.angle = -0.6;
+  for (const moon of vesper.moons) {
+    const wanted = moon.name === 'Sable' ? 3.9 : 1.9;
+    moon.phase = wanted - state.time * moon.speed;
+  }
   vesper.scanProgress = 0.62;
   state.ship.scanTarget = { target: vesper, kind: 'ring', surfaceDistance: 120, duration: 2.6 };
   state.waypoint = { x: miren.x, y: miren.y, label: 'Miren' };
   state.camera.x = state.ship.x + 218;
   state.camera.y = state.ship.y - 8;
   state.camera.zoom = 1;
-  state.exp.toast = { text: 'DISCOVERY — Vesper Prime ring resonance mapped', until: state.time + 999 };
+  state.exp.toast = { text: 'DISCOVERY — Vesper Prime ring resonance mapped', until: state.time + 999, bodyId: 'vesper' };
   setLog(state, [
     [193, 'Contract complete: Chart 3 worlds +30 DATA'],
     [162, 'Sample secured: tide crystals +10 DATA'],
@@ -83,13 +95,26 @@ function stageSurface(state) {
   state.rover.y = heroNode.y + 40;
   state.rover.heading = Math.atan2(heroNode.y - state.rover.y, heroNode.x - state.rover.x);
   state.rover.oxygen = 74;
+  // The drive out from the pad, still written in the wet ground.
+  state.rover.tracks = [];
+  const trackSteps = 26;
+  for (let i = 0; i < trackSteps; i++) {
+    const t = i / trackSteps;
+    const curve = Math.sin(t * Math.PI) * 42;
+    state.rover.tracks.push({
+      x: state.surface.pad.x + (state.rover.x - state.surface.pad.x) * t,
+      y: state.surface.pad.y + (state.rover.y - state.surface.pad.y) * t + curve,
+      heading: state.rover.heading,
+      age: (1 - t) * 30,
+    });
+  }
   nodes.forEach((node, index) => {
     if (node !== heroNode && index % 3 === 2) node.taken = true;
   });
   state.camera.x = (state.rover.x + state.surface.pad.x) / 2 + 30;
   state.camera.y = (state.rover.y + state.surface.pad.y) / 2;
   state.camera.zoom = 1.18;
-  state.exp.toast = { text: 'SAMPLE — tide crystals secured · +10 DATA', until: state.time + 999 };
+  state.exp.toast = { text: 'SAMPLE — tide crystals secured · +10 DATA', until: state.time + 999, bodyId: 'miren' };
   setLog(state, [
     [298, 'Sample secured: tide crystals +10 DATA'],
     [264, 'Landed on Miren — rover deployed.'],

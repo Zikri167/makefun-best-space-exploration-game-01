@@ -45,20 +45,37 @@ export function buildSector(seed) {
   };
 }
 
+// Named moons for the worlds the expedition actually visits. Each
+// moon rides a tilted orbit and carries a survey name, so a moon
+// crossing the frame reads as a place, not a speck.
+const MOON_CATALOG = {
+  vesper: [
+    { name: 'Sable', orbitScale: 2.15, size: 17, speed: 0.052, tint: '#cfd8e6' },
+    { name: 'Wick', orbitScale: 2.85, size: 12, speed: 0.036, tint: '#f2d8ae' },
+  ],
+  miren: [
+    { name: 'Tidelet', orbitScale: 2.1, size: 13, speed: 0.06, tint: '#cfeee8' },
+  ],
+  threnos: [
+    { name: 'Pale Shepherd', orbitScale: 2.25, size: 12, speed: 0.047, tint: '#eef6ff' },
+  ],
+  lumen: [
+    { name: 'Shard', orbitScale: 2.0, size: 11, speed: 0.066, tint: '#e6d5ff' },
+  ],
+};
+
 function buildMoons(random, definition) {
-  if (!definition.landable && definition.id !== 'vesper') return [];
-  const count = definition.id === 'vesper' ? 2 : randomInt(random, 0, 1);
-  const moons = [];
-  for (let i = 0; i < count; i++) {
-    moons.push({
-      orbitRadius: definition.radius * randomRange(random, 1.9, 2.6),
-      size: randomRange(random, 7, 13),
-      phase: randomRange(random, 0, Math.PI * 2),
-      speed: randomRange(random, 0.03, 0.07),
-      shade: randomRange(random, 0.55, 0.95),
-    });
-  }
-  return moons;
+  const catalog = MOON_CATALOG[definition.id] ?? [];
+  return catalog.map((moon) => ({
+    name: moon.name,
+    orbitRadius: definition.radius * moon.orbitScale,
+    orbitTilt: 0.42,
+    size: moon.size,
+    tint: moon.tint,
+    phase: randomRange(random, 0, Math.PI * 2),
+    speed: moon.speed,
+    shade: randomRange(random, 0.6, 0.95),
+  }));
 }
 
 function buildAsteroidBelt(random) {
@@ -110,14 +127,31 @@ function buildStarLayers(random) {
 }
 
 function buildComets(random) {
-  const comets = [];
-  for (let i = 0; i < 3; i++) {
+  // The Amber Comet is the sector's showpiece: a long-tailed visitor
+  // on a slow crossing whose tail the Lantern can sample for data.
+  // Two fainter comets drift behind it for depth.
+  const comets = [{
+    name: 'Amber Comet',
+    hero: true,
+    x: 420,
+    y: -980,
+    angle: 0.62,
+    speed: 68,
+    tail: 340,
+    headSize: 7,
+    sampledThisPass: false,
+  }];
+  for (let i = 0; i < 2; i++) {
     comets.push({
+      name: 'Drift comet',
+      hero: false,
       x: randomRange(random, -2400, 2400),
       y: randomRange(random, -2400, 2400),
       angle: randomRange(random, 0, Math.PI * 2),
-      speed: randomRange(random, 55, 95),
-      tail: randomRange(random, 130, 220),
+      speed: randomRange(random, 45, 75),
+      tail: randomRange(random, 130, 200),
+      headSize: 3.4,
+      sampledThisPass: false,
     });
   }
   return comets;

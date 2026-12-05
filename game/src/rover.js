@@ -19,6 +19,8 @@ export function createRover(surface) {
     wheelTurn: 0,
     scanningObelisk: null,
     dustTimer: 0,
+    trackTimer: 0,
+    tracks: [],
   };
 }
 
@@ -84,6 +86,20 @@ export function updateRover(state, dt) {
   }
 
   rover.wheelTurn += speed * dt * 0.06;
+
+  // Wheel tracks: stamped while rolling, fading over the next
+  // minute so the survey path stays readable on the ground.
+  for (const track of rover.tracks) track.age += dt;
+  rover.tracks = rover.tracks.filter((track) => track.age < 55);
+  if (speed > 25) {
+    rover.trackTimer -= dt;
+    if (rover.trackTimer <= 0) {
+      rover.trackTimer = 0.11;
+      rover.tracks.push({ x: rover.x, y: rover.y, heading: rover.heading, age: 0 });
+      if (rover.tracks.length > 260) rover.tracks.shift();
+    }
+  }
+
   if (speed > 40) {
     rover.dustTimer -= dt;
     if (rover.dustTimer <= 0) {

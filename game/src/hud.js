@@ -4,7 +4,7 @@
 import { VIEW_WIDTH, VIEW_HEIGHT, PALETTE, SECTOR_HALF_SIZE } from './config.js';
 import { drawPanel, roundRectPath } from './render.js';
 import { contractCardModel, formatMissionClock } from './missions.js';
-import { maxFuelOf, maxOxygenOf, maxHullOf, dockServicesModel, distanceBetween, shipSpeed } from './ship.js';
+import { maxFuelOf, maxOxygenOf, maxHullOf, dockServicesModel, distanceBetween, shipSpeed, currentFuelReachOf } from './ship.js';
 import { roverDistanceToPad } from './rover.js';
 
 function barColor(fraction, time) {
@@ -99,11 +99,54 @@ function drawContractCard(ctx, state) {
   ctx.fillText(`${model.progress}/${model.goal}`, barX - 8, y + 61);
 }
 
+function drawToastBodyIcon(ctx, state, bodyId, cx, cy) {
+  const body = [...state.sector.planets, ...state.sector.sites].find((entry) => entry.id === bodyId);
+  if (!body) return false;
+  if (state.sector.sites.includes(body)) {
+    ctx.strokeStyle = PALETTE.violet;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 8);
+    ctx.lineTo(cx + 8, cy);
+    ctx.lineTo(cx, cy + 8);
+    ctx.lineTo(cx - 8, cy);
+    ctx.closePath();
+    ctx.stroke();
+    return true;
+  }
+  const gradient = ctx.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, 11);
+  gradient.addColorStop(0, body.light);
+  gradient.addColorStop(0.6, body.base);
+  gradient.addColorStop(1, body.dark);
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+  ctx.fill();
+  if (body.kind === 'gas-giant') {
+    ctx.strokeStyle = 'rgba(255,225,170,0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 15, 4.6, -0.12, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // Its moon, riding along in miniature.
+  const moon = body.moons?.[0];
+  if (moon) {
+    const moonAngle = moon.phase + state.time * moon.speed;
+    ctx.fillStyle = moon.tint ?? '#dfeaff';
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(moonAngle) * 15, cy + Math.sin(moonAngle) * 6, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return true;
+}
+
 function drawToast(ctx, state) {
   const toast = state.exp.toast;
   if (!toast || state.time > toast.until) return;
   ctx.font = '700 15px system-ui, sans-serif';
-  const width = ctx.measureText(toast.text).width + 36;
+  const iconRoom = toast.bodyId ? 34 : 0;
+  const width = ctx.measureText(toast.text).width + 36 + iconRoom;
   const x = (VIEW_WIDTH - width) / 2;
   const y = 90;
   roundRectPath(ctx, x, y, width, 30, 15);
@@ -112,9 +155,10 @@ function drawToast(ctx, state) {
   ctx.strokeStyle = PALETTE.amber;
   ctx.lineWidth = 1.4;
   ctx.stroke();
+  if (toast.bodyId) drawToastBodyIcon(ctx, state, toast.bodyId, x + 24, y + 15);
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.amberSoft;
-  ctx.fillText(toast.text, VIEW_WIDTH / 2, y + 20);
+  ctx.fillText(toast.text, VIEW_WIDTH / 2 + iconRoom / 2, y + 20);
 }
 
 function nearestBodyForCard(state) {
@@ -261,10 +305,32 @@ function drawMinimap(ctx, state) {
     y: mapY + ((wy + SECTOR_HALF_SIZE) / (SECTOR_HALF_SIZE * 2)) * mapHeight,
   });
   const station = toMap(state.sector.station.x, state.sector.station.y);
+  // Reach of the fuel aboard, so the minimap answers "can I make it?"
+  const reachScaleX = mapWidth / (SECTOR_HALF_SIZE * 2);
+  const reachScaleY = mapHeight / (SECTOR_HALF_SIZE * 2);
+  ctx.strokeStyle = 'rgba(87,214,201,0.55)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.ellipse(station.x, station.y, currentFuelReachOf(state) * reachScaleX, currentFuelReachOf(state) * reachScaleY, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
   ctx.fillStyle = PALETTE.amber;
   ctx.beginPath();
   ctx.arc(station.x, station.y, 3, 0, Math.PI * 2);
   ctx.fill();
+  for (const comet of state.sector.comets) {
+    if (!comet.hero) continue;
+    const cometPoint = toMap(comet.x, comet.y);
+    ctx.strokeStyle = 'rgba(255,233,189,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(cometPoint.x, cometPoint.y);
+    ctx.lineTo(cometPoint.x - Math.cos(comet.angle) * 9, cometPoint.y - Math.sin(comet.angle) * 9);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cometPoint.x, cometPoint.y, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
   for (const planet of state.sector.planets) {
     const point = toMap(planet.x, planet.y);
     ctx.fillStyle = planet.charted ? planet.base : '#5a6a8a';

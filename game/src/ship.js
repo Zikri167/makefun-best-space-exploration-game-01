@@ -18,6 +18,8 @@ export function createShip(station) {
     hull: SHIP_TUNING.maxHull,
     thrustLevel: 0,
     boosting: false,
+    rcsSide: 0,
+    rcsPuffTimer: 0,
     scanning: false,
     scanTarget: null,
     scooping: false,
@@ -49,6 +51,23 @@ export function scanRangeOf(state) {
 
 export function shipSpeed(ship) {
   return Math.hypot(ship.vx, ship.vy);
+}
+
+// How far a tank of fuel actually carries the Lantern at a steady
+// cruise. The chart draws this as the reach rings the captain plans
+// routes against: a full tank, and the fuel currently aboard.
+const CRUISE_SPEED_FOR_REACH = 55;
+
+export function fuelReachDistance(fuelAmount) {
+  return Math.round((fuelAmount / SHIP_TUNING.thrustFuelPerSecond) * CRUISE_SPEED_FOR_REACH);
+}
+
+export function fullTankReachOf(state) {
+  return fuelReachDistance(maxFuelOf(state));
+}
+
+export function currentFuelReachOf(state) {
+  return fuelReachDistance(state.ship.fuel);
 }
 
 export function distanceBetween(a, b) {
@@ -156,7 +175,7 @@ function completeScan(state, target, kind) {
   } else if (kind === 'ring') {
     target.ringResonanceDone = true;
     awardData(state, DATA_VALUES.ringResonance, 'Vesper ring resonance mapped');
-    showToast(state, `DISCOVERY — Vesper Prime ring resonance mapped · +${DATA_VALUES.ringResonance} DATA`);
+    showToast(state, `DISCOVERY — Vesper Prime ring resonance mapped · +${DATA_VALUES.ringResonance} DATA`, 3.6, target);
   }
 }
 
@@ -291,8 +310,10 @@ export function updateShip(state, dt) {
   // until the captain thrusts by hand.
   let thrusting = false;
   let boosting = false;
-  if (keyHeld('KeyA', 'ArrowLeft')) ship.angle -= SHIP_TUNING.turnRate * dt;
-  if (keyHeld('KeyD', 'ArrowRight')) ship.angle += SHIP_TUNING.turnRate * dt;
+  let turning = 0;
+  if (keyHeld('KeyA', 'ArrowLeft')) turning -= 1;
+  if (keyHeld('KeyD', 'ArrowRight')) turning += 1;
+  ship.angle += turning * SHIP_TUNING.turnRate * dt;
   if (keyHeld('KeyW', 'ArrowUp')) {
     thrusting = true;
     state.autopilot = false;
@@ -305,7 +326,9 @@ export function updateShip(state, dt) {
     const distance = Math.hypot(dx, dy);
     const desired = Math.atan2(dy, dx);
     const diff = angleDifference(desired, ship.angle);
-    ship.angle += Math.max(-SHIP_TUNING.turnRate * dt, Math.min(SHIP_TUNING.turnRate * dt, diff * 4 * dt));
+    const steerStep = Math.max(-SHIP_TUNING.turnRate * dt, Math.min(SHIP_TUNING.turnRate * dt, diff * 4 * dt));
+    ship.angle += steerStep;
+    if (Math.abs(steerStep) > 0.0004) turning = Math.sign(steerStep);
     if (Math.abs(diff) < 0.55 && distance > 60) thrusting = true;
     if (distance <= 60) state.autopilot = false;
   }
@@ -325,6 +348,28 @@ export function updateShip(state, dt) {
     spawnThrustParticles(state, boosting);
   }
   setEngineLevel(ship.thrustLevel);
+
+  // Attitude jets: turning fires a short RCS puff off the wingtip
+  // opposite the turn, so rotation reads as thrust, not magic.
+  ship.rcsSide = turning;
+  if (turning !== 0) {
+    ship.rcsPuffTimer -= dt;
+    if (ship.rcsPuffTimer <= 0) {
+      ship.rcsPuffTimer = 0.07;
+      const sideAngle = ship.angle + turning * (Math.PI / 2);
+      spawnParticle(state, {
+        x: ship.x - Math.cos(ship.angle) * 10 - Math.sin(ship.angle) * turning * 13,
+        y: ship.y - Math.sin(ship.angle) * 10 + Math.cos(ship.angle) * turning * 13,
+        vx: Math.cos(sideAngle) * 70 + ship.vx * 0.2,
+        vy: Math.sin(sideAngle) * 70 + ship.vy * 0.2,
+        maxLife: 0.42, size: 3.2, color: 'rgba(235,245,255,0.75)', kind: 'rcs',
+      });
+    }
+  } else {
+    ship.rcsPuffTimer = 0;
+  }
+
+  updateCometFlyby(state);
 
   // Brake: S, down arrow, or Space bleeds velocity.
   if (keyHeld('KeyS', 'ArrowDown', 'Space')) {
@@ -394,6 +439,34 @@ export function updateShip(state, dt) {
 
   updateScanning(state, dt);
   updateSolarFlare(state, dt);
+}
+
+// Flying through a comet's tail scoops charged dust the survey can
+// sell: a small data bonus once per pass, then the comet must leave
+// and return before it pays again.
+const COMET_SAMPLE_RADIUS = 300;
+const COMET_SAMPLE_DATA = 15;
+
+function updateCometFlyby(state) {
+  const ship = state.ship;
+  for (const comet of state.sector.comets) {
+    const distance = Math.hypot(ship.x - comet.x, ship.y - comet.y);
+    if (distance < COMET_SAMPLE_RADIUS && !comet.sampledThisPass) {
+      comet.sampledThisPass = true;
+      awardData(state, COMET_SAMPLE_DATA, `${comet.name} tail sampled`);
+      showToast(state, `COMET — ${comet.name} tail sampled · +${COMET_SAMPLE_DATA} DATA`);
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        spawnParticle(state, {
+          x: comet.x, y: comet.y,
+          vx: Math.cos(angle) * 55, vy: Math.sin(angle) * 55,
+          maxLife: 0.7, size: 2.4, color: 'rgba(190,235,255,0.9)', kind: 'comet-dust',
+        });
+      }
+    } else if (distance > COMET_SAMPLE_RADIUS * 2.4) {
+      comet.sampledThisPass = false;
+    }
+  }
 }
 
 function spawnThrustParticles(state, boosting) {

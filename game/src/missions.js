@@ -32,8 +32,8 @@ export function addLogEntry(state, text) {
   if (state.exp.log.length > 40) state.exp.log.length = 40;
 }
 
-export function showToast(state, text, seconds = 3.6) {
-  state.exp.toast = { text, until: state.time + seconds };
+export function showToast(state, text, seconds = 3.6, body = null) {
+  state.exp.toast = { text, until: state.time + seconds, bodyId: body?.id ?? null };
 }
 
 export function awardData(state, amount, reason) {
@@ -80,7 +80,7 @@ export function onPlanetCharted(state, planet) {
   state.exp.chartedCount += 1;
   awardData(state, DATA_VALUES.chartPlanet, `Charted ${planet.name} — ${planet.classLabel}`);
   addLogEntry(state, planet.chartLine);
-  showToast(state, `DISCOVERY — ${planet.name} charted · +${DATA_VALUES.chartPlanet} DATA`);
+  showToast(state, `DISCOVERY — ${planet.name} charted · +${DATA_VALUES.chartPlanet} DATA`, 3.6, planet);
   playDiscoveryChime();
   checkContractProgress(state);
 }
@@ -89,7 +89,7 @@ export function onSiteInvestigated(state, site) {
   state.exp.sitesDone += 1;
   awardData(state, DATA_VALUES.investigateSite, `Investigated ${site.name}`);
   addLogEntry(state, site.chartLine);
-  showToast(state, `DISCOVERY — ${site.name} investigated · +${DATA_VALUES.investigateSite} DATA`);
+  showToast(state, `DISCOVERY — ${site.name} investigated · +${DATA_VALUES.investigateSite} DATA`, 3.6, site);
   playDiscoveryChime();
   checkContractProgress(state);
 }
@@ -97,7 +97,7 @@ export function onSiteInvestigated(state, site) {
 export function onSampleRecovered(state, planet) {
   state.exp.samples += 1;
   awardData(state, DATA_VALUES.sample, `Sample secured: ${planet.sampleName}`);
-  showToast(state, `SAMPLE — ${planet.sampleName} secured · +${DATA_VALUES.sample} DATA`, 2.4);
+  showToast(state, `SAMPLE — ${planet.sampleName} secured · +${DATA_VALUES.sample} DATA`, 2.4, planet);
   checkContractProgress(state);
 }
 
