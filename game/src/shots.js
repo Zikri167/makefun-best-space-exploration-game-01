@@ -25,22 +25,33 @@ function chartWorlds(state, ids) {
   state.exp.chartedCount = ids.length;
 }
 
+function scanAnomalies(state, ids) {
+  for (const anomaly of state.sector.anomalies) {
+    if (ids.includes(anomaly.id)) {
+      anomaly.scanned = true;
+      anomaly.charted = true;
+    }
+  }
+  state.exp.anomaliesFound = ids.length;
+}
+
 function stageCover(state) {
   const vesper = state.sector.planets[0];
   const miren = state.sector.planets[1];
-  chartWorlds(state, ['vesper', 'miren', 'threnos', 'sylvara', 'caldera']);
+  chartWorlds(state, ['vesper', 'miren', 'threnos', 'caldera']);
+  scanAnomalies(state, ['amber-bloom']);
   state.mode = 'space';
   state.time = 214;
   state.exp.data = 168;
   state.exp.dataEarned = 318;
   state.exp.samples = 5;
   state.exp.stageIndex = 1;
-  state.upgrades = ['survey-drone'];
+  state.upgrades = ['deep-scanner'];
   state.ship.fuel = 68;
   state.ship.oxygen = 82;
   state.ship.hull = 91;
-  state.ship.x = vesper.x - 432;
-  state.ship.y = vesper.y + 34;
+  state.ship.x = vesper.x - 412;
+  state.ship.y = vesper.y + 30;
   state.ship.vx = 42;
   state.ship.vy = 18;
   state.ship.angle = 0.32;
@@ -64,14 +75,14 @@ function stageCover(state) {
   state.waypoint = { x: miren.x, y: miren.y, label: 'Miren' };
   state.camera.x = state.ship.x + 218;
   state.camera.y = state.ship.y - 8;
-  state.camera.zoom = 0.96;
-  state.exp.toast = { text: 'DISCOVERY — Vesper Prime ring resonance mapped', until: state.time + 999, bodyId: 'vesper' };
+  state.camera.zoom = 1.02;
+  state.exp.toast = { text: 'ANOMALY — Amber Bloom scanned · +50 DATA', until: state.time + 999, bodyId: 'amber-bloom' };
   setLog(state, [
-    [201, 'Sample secured: spore pods (drone assay) +20 DATA'],
-    [176, 'Charted Sylvara — Jungle world'],
-    [148, 'Contract complete: Chart 4 worlds +30 DATA'],
-    [119, 'Charted Caldera-9 — Volcanic world'],
-    [88, 'Charted Miren — Ocean world'],
+    [206, 'Anomaly scanned: Amber Bloom +50 DATA'],
+    [188, 'Amber crystals bloom where no world ever was.'],
+    [162, 'Sample secured: tide crystals +10 DATA'],
+    [134, 'Contract complete: Chart 3 worlds +30 DATA'],
+    [98, 'Charted Caldera-9 — Volcanic world'],
     [52, 'Charted Vesper Prime — Ringed gas giant'],
   ]);
   state.promptText = 'Scanning Vesper Prime ring resonance…';
@@ -79,22 +90,23 @@ function stageCover(state) {
 
 function stageSurface(state) {
   const miren = state.sector.planets[1];
-  chartWorlds(state, ['vesper', 'miren', 'sylvara']);
+  chartWorlds(state, ['vesper', 'miren', 'threnos']);
+  scanAnomalies(state, ['amber-bloom']);
   state.mode = 'surface';
   state.time = 312;
   state.exp.data = 124;
   state.exp.dataEarned = 214;
   state.exp.samples = 4;
   state.exp.stageIndex = 1;
-  state.upgrades = ['survey-drone'];
+  state.upgrades = ['rover-treads'];
   state.currentPlanet = miren;
   state.surface = buildSurface(miren, state.sector.seed);
   state.rover = createRover(state.surface);
   const nodes = state.surface.nodes;
   const heroNode = nodes.reduce((best, node) =>
     Math.hypot(node.x, node.y) < Math.hypot(best.x, best.y) ? node : best, nodes[0]);
-  state.rover.x = heroNode.x - 96;
-  state.rover.y = heroNode.y + 40;
+  state.rover.x = heroNode.x - 165;
+  state.rover.y = heroNode.y + 78;
   state.rover.heading = Math.atan2(heroNode.y - state.rover.y, heroNode.x - state.rover.x);
   state.rover.oxygen = 74;
   // The drive out from the pad, still written in the wet ground.
@@ -116,12 +128,12 @@ function stageSurface(state) {
   state.camera.x = (state.rover.x + state.surface.pad.x) / 2 + 30;
   state.camera.y = (state.rover.y + state.surface.pad.y) / 2;
   state.camera.zoom = 1.18;
-  state.exp.toast = { text: 'SAMPLE — tide crystals secured · +20 DATA', until: state.time + 999, bodyId: 'miren' };
+  state.exp.toast = { text: 'SAMPLE — tide crystals secured · +10 DATA', until: state.time + 999, bodyId: 'miren' };
   setLog(state, [
-    [298, 'Sample secured: tide crystals (drone assay) +20 DATA'],
+    [298, 'Sample secured: tide crystals +10 DATA'],
     [264, 'Landed on Miren — rover deployed.'],
-    [231, 'Charted Sylvara — Jungle world'],
-    [205, 'A green canopy breathes spore-light into orbit.'],
+    [231, 'Anomaly scanned: Amber Bloom +50 DATA'],
+    [205, 'Amber crystals bloom where no world ever was.'],
     [172, 'Charted Miren — Ocean world'],
     [140, 'Charted Vesper Prime — Ringed gas giant'],
   ]);
@@ -130,7 +142,8 @@ function stageSurface(state) {
 
 function stageChart(state) {
   const miren = state.sector.planets[1];
-  chartWorlds(state, ['vesper', 'miren', 'threnos', 'sylvara', 'caldera']);
+  chartWorlds(state, ['vesper', 'miren', 'threnos', 'caldera']);
+  scanAnomalies(state, ['amber-bloom']);
   state.sector.sites[0].investigated = true;
   state.sector.sites[0].charted = true;
   state.mode = 'space';
@@ -138,13 +151,13 @@ function stageChart(state) {
   state.time = 486;
   state.exp.data = 212;
   state.exp.dataEarned = 468;
-  state.exp.samples = 7;
+  state.exp.samples = 6;
   state.exp.sitesDone = 1;
   state.exp.ruinsScanned = 1;
   state.exp.stageIndex = 3;
-  state.upgrades = ['survey-drone', 'long-tank'];
-  state.ship.x = 520;
-  state.ship.y = 540;
+  state.upgrades = ['deep-scanner', 'long-tank'];
+  state.ship.x = 1250;
+  state.ship.y = 1050;
   state.ship.angle = 0.5;
   state.ship.fuel = 74;
   state.ship.oxygen = 88;
@@ -155,22 +168,23 @@ function stageChart(state) {
   setLog(state, [
     [462, 'Investigated Hollow Saint +80 DATA'],
     [430, 'The Hollow Saint drifts silent, logs intact.'],
-    [388, 'Sample secured: ember shards (drone assay) +20 DATA'],
+    [388, 'Anomaly scanned: Amber Bloom +50 DATA'],
     [340, 'Charted Caldera-9 — Volcanic world'],
-    [296, 'Charted Sylvara — Jungle world'],
+    [296, 'Sample secured: ember shards +10 DATA'],
     [240, 'Charted Threnos — Ice world'],
   ]);
 }
 
 function stageDock(state) {
-  chartWorlds(state, ['vesper', 'miren', 'threnos', 'sylvara']);
+  chartWorlds(state, ['vesper', 'miren', 'threnos', 'caldera']);
+  scanAnomalies(state, ['amber-bloom']);
   state.mode = 'dock';
   state.time = 400;
   state.exp.data = 186;
   state.exp.dataEarned = 372;
   state.exp.samples = 5;
   state.exp.stageIndex = 1;
-  state.upgrades = ['ion-engine', 'deep-scanner', 'survey-drone'];
+  state.upgrades = ['ion-engine', 'deep-scanner'];
   state.ship.x = state.sector.station.x + 96;
   state.ship.y = state.sector.station.y + 44;
   state.ship.angle = -0.4;
@@ -182,10 +196,10 @@ function stageDock(state) {
   state.camera.zoom = 1.5;
   setLog(state, [
     [398, 'Docked at Anchorhold Station.'],
-    [372, 'Upgrade fitted: Survey Drone.'],
-    [340, 'Sample secured: spore pods (drone assay) +20 DATA'],
-    [301, 'Charted Sylvara — Jungle world'],
-    [255, 'Contract complete: Chart 4 worlds +30 DATA'],
+    [372, 'Upgrade fitted: Deep Scanner.'],
+    [340, 'Anomaly scanned: Amber Bloom +50 DATA'],
+    [301, 'Charted Caldera-9 — Volcanic world'],
+    [255, 'Contract complete: Chart 3 worlds +30 DATA'],
     [210, 'Charted Threnos — Ice world'],
   ]);
 }

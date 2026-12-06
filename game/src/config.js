@@ -83,18 +83,19 @@ export const DOCK_PRICES = {
   repair: 20,
 };
 
+// Five strong refits. The dock sells these plus refuel and
+// repair — seven big services, each readable at a glance.
 export const UPGRADE_CATALOG = [
-  { id: 'ion-engine', name: 'Ion Engine Mk II', price: 60, blurb: 'Thrust +35%, boost sips fuel' },
-  { id: 'long-tank', name: 'Long Tank', price: 70, blurb: 'Fuel and O2 capacity +50%' },
-  { id: 'deep-scanner', name: 'Deep Scanner', price: 80, blurb: 'Scan range +60%, scan speed +40%' },
-  { id: 'plated-hull', name: 'Plated Hull', price: 90, blurb: 'Hull +60, collision damage -30%' },
-  { id: 'rover-treads', name: 'Rover Treads', price: 70, blurb: 'Rover +40% speed, hazards bite half' },
-  { id: 'survey-drone', name: 'Survey Drone', price: 85, blurb: 'Drone: samples +10 DATA, node beacon' },
-  { id: 'flare-shield', name: 'Flare Shielding', price: 85, blurb: 'Solar flares wash over the hull harmlessly' },
-  { id: 'cargo-bay', name: 'Cargo Bay', price: 75, blurb: 'Rover O2 +30 s, samples score double at filing' },
+  { id: 'ion-engine', name: 'Ion Engine Mk II', price: 60, blurb: 'Thrust +35% · boost sips fuel' },
+  { id: 'long-tank', name: 'Long Tank', price: 70, blurb: 'Fuel + O2 capacity +50%' },
+  { id: 'deep-scanner', name: 'Deep Scanner', price: 80, blurb: 'Scan range +60% · speed +40%' },
+  { id: 'plated-hull', name: 'Plated Hull', price: 90, blurb: 'Hull +60 · impacts -30%' },
+  { id: 'rover-treads', name: 'Rover Treads', price: 70, blurb: 'Rover +40% · hazards bite half' },
 ];
 
-// The nine worlds of the Amber Reach. x/y are sector units from Anchorhold.
+// The six worlds of the Amber Reach. x/y are sector units from Anchorhold.
+// Six big, readable worlds beat nine small ones: every planet on
+// the chart is a place the captain can name at a glance.
 export const PLANET_DEFINITIONS = [
   {
     id: 'vesper', name: 'Vesper Prime', kind: 'gas-giant', classLabel: 'Ringed gas giant',
@@ -110,45 +111,27 @@ export const PLANET_DEFINITIONS = [
   },
   {
     id: 'threnos', name: 'Threnos', kind: 'ice', classLabel: 'Ice world',
-    x: -1520, y: -1120, radius: 86, landable: true, sampleName: 'cryo cores',
+    x: -1400, y: -900, radius: 86, landable: true, sampleName: 'cryo cores',
     base: '#cfe8f5', light: '#ffffff', dark: '#6f9fc4', accent: '#9fd8ff',
     chartLine: 'Cracked ice fields hide bright cryo cores.',
   },
   {
     id: 'caldera', name: 'Caldera-9', kind: 'volcanic', classLabel: 'Volcanic world',
-    x: -1780, y: 940, radius: 92, landable: true, sampleName: 'ember shards',
+    x: -1900, y: 1200, radius: 92, landable: true, sampleName: 'ember shards',
     base: '#7a2d1c', light: '#ff9a4d', dark: '#33100a', accent: '#ffc46b',
     chartLine: 'Lava rivers braid a black, ember-lit crust.',
   },
   {
     id: 'ostra', name: 'Ostra', kind: 'desert', classLabel: 'Desert world',
-    x: 640, y: 1780, radius: 88, landable: true, sampleName: 'etched tablets',
+    x: 400, y: 1400, radius: 88, landable: true, sampleName: 'etched tablets',
     base: '#d9a45f', light: '#f7dc9f', dark: '#8a5a26', accent: '#fff0c4',
     chartLine: 'Ruined obelisks stand over etched tablets.',
   },
   {
     id: 'lumen', name: 'Lumen Minor', kind: 'crystal', classLabel: 'Crystal world',
-    x: -680, y: 1880, radius: 80, landable: true, sampleName: 'lumen prisms',
+    x: -700, y: 1600, radius: 80, landable: true, sampleName: 'lumen prisms',
     base: '#8f6fe8', light: '#d9c2ff', dark: '#3c2470', accent: '#f2e6ff',
     chartLine: 'Violet prisms ring like struck glass.',
-  },
-  {
-    id: 'sylvara', name: 'Sylvara', kind: 'jungle', classLabel: 'Jungle world',
-    x: -350, y: -2100, radius: 92, landable: true, sampleName: 'spore pods',
-    base: '#2e7d46', light: '#9fe8a8', dark: '#0f3a22', accent: '#d8ffd0',
-    chartLine: 'A green canopy breathes spore-light into orbit.',
-  },
-  {
-    id: 'auralis', name: 'Auralis', kind: 'aurora', classLabel: 'Aurora world',
-    x: 2350, y: 250, radius: 84, landable: true, sampleName: 'aurora shards',
-    base: '#2a6f8f', light: '#a8f0e0', dark: '#123a5c', accent: '#c8ffe8',
-    chartLine: 'Aurora curtains comb the polar snowfields.',
-  },
-  {
-    id: 'umbra', name: 'Umbra', kind: 'obsidian', classLabel: 'Obsidian world',
-    x: -2050, y: 1850, radius: 78, landable: true, sampleName: 'obsidian hearts',
-    base: '#3a3f52', light: '#9aa4c8', dark: '#0c0e18', accent: '#ffb37a',
-    chartLine: 'Black glass plains tick as they cool.',
   },
 ];
 
@@ -160,14 +143,14 @@ export const SITE_DEFINITIONS = [
   },
   {
     id: 'choir', name: 'The Choir', classLabel: 'Signal anomaly',
-    x: 2140, y: -1420, radius: 54,
+    x: 2350, y: -1100, radius: 54,
     chartLine: 'The Choir sings in stacked harmonics.',
   },
 ];
 
 export const CONTRACT_STAGES = [
-  { id: 'chart-three', title: 'Chart 4 worlds', hint: 'Fly close and hold E to scan a world. Nine worlds await.', goal: 4 },
-  { id: 'recover-samples', title: 'Recover 9 samples', hint: 'Land with L, drive the rover, gather glowing nodes.', goal: 9 },
+  { id: 'chart-three', title: 'Chart 3 worlds', hint: 'Fly close and hold E to scan a world. Six worlds await.', goal: 3 },
+  { id: 'recover-samples', title: 'Recover 6 samples', hint: 'Land with L, drive the rover, gather glowing nodes.', goal: 6 },
   { id: 'hollow-saint', title: 'Investigate the Hollow Saint', hint: 'Find the derelict ship west of Anchorhold and scan it.', goal: 1 },
   { id: 'the-choir', title: 'Scan The Choir anomaly', hint: 'Trace the signal to the far north-east and scan it.', goal: 1 },
   { id: 'return-home', title: 'Return to Anchorhold Station', hint: 'Dock with F to complete the expedition.', goal: 1 },

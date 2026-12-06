@@ -3,7 +3,8 @@
 // main.js owns the mode state machine; this module moves the ship.
 import { SHIP_TUNING, SUN_DIRECTION, DATA_VALUES, DOCK_PRICES, UPGRADE_CATALOG } from './config.js';
 import { keyHeld, keyTapped } from './input.js';
-import { addLogEntry, showToast, awardData, onPlanetCharted, onSiteInvestigated } from './missions.js';
+import { addLogEntry, showToast, awardData, onPlanetCharted, onSiteInvestigated, onAnomalyScanned } from './missions.js';
+import { anomalyScanSeconds } from './anomalies.js';
 import { playScanPing, playCollisionThud, playFlareWarning, playAlarm, setEngineLevel } from './audio.js';
 
 export function createShip(station) {
@@ -124,6 +125,10 @@ export function findScanTarget(state) {
     const surfaceDistance = distanceBetween(ship, site) - site.r;
     if (!site.investigated) consider(site, 'site', surfaceDistance, SHIP_TUNING.siteScanSeconds);
   }
+  for (const anomaly of state.sector.anomalies) {
+    const surfaceDistance = distanceBetween(ship, anomaly) - anomaly.r;
+    if (!anomaly.scanned) consider(anomaly, 'anomaly', surfaceDistance, anomalyScanSeconds(anomaly));
+  }
   const vesper = state.sector.planets[0];
   if (vesper.charted && !vesper.ringResonanceDone && inVesperRing(state)) {
     consider(vesper, 'ring', 0, 2.6);
@@ -172,6 +177,10 @@ function completeScan(state, target, kind) {
     target.investigated = true;
     target.charted = true;
     onSiteInvestigated(state, target);
+  } else if (kind === 'anomaly') {
+    target.scanned = true;
+    target.charted = true;
+    onAnomalyScanned(state, target);
   } else if (kind === 'ring') {
     target.ringResonanceDone = true;
     awardData(state, DATA_VALUES.ringResonance, 'Vesper ring resonance mapped');
@@ -210,9 +219,6 @@ function updateSolarFlare(state, dt) {
     if (shelter) {
       addLogEntry(state, `Flare washed past; ${shelter.name} shielded the Lantern.`);
       showToast(state, `FLARE — ${shelter.name} shielded the Lantern`);
-    } else if (ownsUpgrade(state, 'flare-shield')) {
-      addLogEntry(state, 'Flare shielding held — the wave broke over the hull.');
-      showToast(state, 'FLARE — shielding held, hull untouched');
     } else {
       damageHull(state, SHIP_TUNING.flareDamage, 'Solar flare scorched the hull');
       state.camera.shake = Math.max(state.camera.shake, 7);

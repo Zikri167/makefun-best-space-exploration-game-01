@@ -15,94 +15,129 @@ function barColor(fraction, time) {
 
 function drawResourceBar(ctx, x, y, width, label, value, max, time) {
   const fraction = Math.max(0, Math.min(1, value / max));
-  ctx.font = '700 12px system-ui, sans-serif';
+  ctx.font = '700 15px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText(label, x, y + 4);
-  const barX = x + 52;
-  const barWidth = width - 96;
-  roundRectPath(ctx, barX, y - 6, barWidth, 12, 4);
+  ctx.fillText(label, x, y + 6);
+  const barX = x + 64;
+  const barWidth = width - 122;
+  roundRectPath(ctx, barX, y - 7, barWidth, 16, 5);
   ctx.fillStyle = 'rgba(255,255,255,0.10)';
   ctx.fill();
   if (fraction > 0) {
-    roundRectPath(ctx, barX, y - 6, Math.max(6, barWidth * fraction), 12, 4);
+    roundRectPath(ctx, barX, y - 7, Math.max(8, barWidth * fraction), 16, 5);
     ctx.fillStyle = barColor(fraction, time);
     ctx.fill();
   }
-  ctx.font = '700 13px ui-monospace, monospace';
+  ctx.font = '700 21px ui-monospace, monospace';
   ctx.textAlign = 'right';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText(String(Math.round(value)), x + width, y + 4);
+  ctx.fillText(String(Math.round(value)), x + width, y + 7);
 }
 
 function drawResourcePanel(ctx, state) {
   const x = 14;
   const y = 14;
-  const width = 252;
-  const height = state.mode === 'surface' ? 166 : 140;
+  const width = 308;
+  const height = state.mode === 'surface' ? 210 : 190;
   drawPanel(ctx, x, y, width, height);
-  ctx.font = '700 13px system-ui, sans-serif';
+  ctx.font = '700 16px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amberSoft;
-  ctx.fillText(state.mode === 'surface' ? 'ROVER — SURFACE SURVEY' : 'ISV LANTERN', x + 12, y + 20);
+  ctx.fillText(state.mode === 'surface' ? 'ROVER — SURFACE SURVEY' : 'ISV LANTERN', x + 14, y + 24);
 
   if (state.mode === 'surface') {
-    drawResourceBar(ctx, x + 12, y + 44, width - 24, 'O2', state.rover.oxygen, state.rover.oxygenMax, state.time);
-    drawResourceBar(ctx, x + 12, y + 68, width - 24, 'HULL', state.ship.hull, maxHullOf(state), state.time);
-    ctx.font = '12px ui-monospace, monospace';
+    drawResourceBar(ctx, x + 14, y + 54, width - 28, 'O2', state.rover.oxygen, state.rover.oxygenMax, state.time);
+    drawResourceBar(ctx, x + 14, y + 86, width - 28, 'HULL', state.ship.hull, maxHullOf(state), state.time);
+    ctx.font = '700 16px ui-monospace, monospace';
     ctx.textAlign = 'left';
     ctx.fillStyle = PALETTE.cream;
-    ctx.fillText(`Lander ${Math.round(roverDistanceToPad(state))} m`, x + 12, y + 96);
+    ctx.fillText(`Lander ${Math.round(roverDistanceToPad(state))} m`, x + 14, y + 122);
     const remaining = state.surface.nodes.filter((node) => !node.taken).length;
-    ctx.fillText(`${remaining} sample nodes left`, x + 12, y + 114);
+    ctx.fillText(`${remaining} sample nodes left`, x + 14, y + 146);
   } else {
-    drawResourceBar(ctx, x + 12, y + 44, width - 24, 'FUEL', state.ship.fuel, maxFuelOf(state), state.time);
-    drawResourceBar(ctx, x + 12, y + 68, width - 24, 'O2', state.ship.oxygen, maxOxygenOf(state), state.time);
-    drawResourceBar(ctx, x + 12, y + 92, width - 24, 'HULL', state.ship.hull, maxHullOf(state), state.time);
+    drawResourceBar(ctx, x + 14, y + 54, width - 28, 'FUEL', state.ship.fuel, maxFuelOf(state), state.time);
+    drawResourceBar(ctx, x + 14, y + 86, width - 28, 'O2', state.ship.oxygen, maxOxygenOf(state), state.time);
+    drawResourceBar(ctx, x + 14, y + 118, width - 28, 'HULL', state.ship.hull, maxHullOf(state), state.time);
   }
-  ctx.font = '700 11.5px ui-monospace, monospace';
+  ctx.font = '700 16px ui-monospace, monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText(`SAMPLES ${state.exp.samples}`, x + 12, y + height - 28);
-  ctx.fillText(`WORLDS ${state.exp.chartedCount}/${state.sector.planets.length}`, x + 128, y + height - 28);
-  ctx.fillText(`DATA ${state.exp.data}`, x + 12, y + height - 10);
+  ctx.fillText(`SAMPLES ${state.exp.samples}`, x + 14, y + height - 32);
+  ctx.fillText(`WORLDS ${state.exp.chartedCount}/${state.sector.planets.length}`, x + 160, y + height - 32);
+  ctx.fillText(`DATA ${state.exp.data}`, x + 14, y + height - 10);
   ctx.textAlign = 'right';
-  ctx.fillText(formatMissionClock(state.time), x + width - 12, y + height - 10);
+  ctx.fillText(formatMissionClock(state.time), x + width - 14, y + height - 10);
 }
 
 function drawContractCard(ctx, state) {
   const model = contractCardModel(state);
-  const width = 400;
+  const width = 470;
   const x = (VIEW_WIDTH - width) / 2;
   const y = 14;
-  drawPanel(ctx, x, y, width, 66);
-  ctx.font = '700 11px system-ui, sans-serif';
+  drawPanel(ctx, x, y, width, 80);
+  ctx.font = '700 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.creamDim;
-  ctx.fillText('EXPEDITION CONTRACT', VIEW_WIDTH / 2, y + 16);
-  ctx.font = '700 17px system-ui, sans-serif';
+  ctx.fillText('EXPEDITION CONTRACT', VIEW_WIDTH / 2, y + 19);
+  ctx.font = '700 23px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText(model.title, VIEW_WIDTH / 2, y + 36);
-  ctx.font = '11px system-ui, sans-serif';
+  ctx.fillText(model.title, VIEW_WIDTH / 2, y + 45);
+  ctx.font = '12.5px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.creamDim;
-  ctx.fillText(model.hint, VIEW_WIDTH / 2, y + 51);
-  const barWidth = 200;
-  const barX = VIEW_WIDTH / 2 - barWidth / 2 + 14;
-  roundRectPath(ctx, barX, y + 56, barWidth, 5, 2);
+  ctx.fillText(model.hint, VIEW_WIDTH / 2, y + 62);
+  const barWidth = 220;
+  const barX = VIEW_WIDTH / 2 - barWidth / 2 - 24;
+  roundRectPath(ctx, barX, y + 68, barWidth, 7, 3);
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.fill();
-  roundRectPath(ctx, barX, y + 56, barWidth * Math.min(1, model.progress / model.goal), 5, 2);
+  roundRectPath(ctx, barX, y + 68, barWidth * Math.min(1, model.progress / model.goal), 7, 3);
   ctx.fillStyle = PALETTE.amber;
   ctx.fill();
-  ctx.font = '700 12px ui-monospace, monospace';
+  ctx.font = '700 16px ui-monospace, monospace';
   ctx.fillStyle = PALETTE.amberSoft;
-  ctx.textAlign = 'right';
-  ctx.fillText(`${model.progress}/${model.goal}`, barX - 8, y + 61);
+  ctx.textAlign = 'left';
+  ctx.fillText(`${model.progress}/${model.goal}`, barX + barWidth + 10, y + 75);
+}
+
+// The expedition nameplate: the game's title, carried on the
+// flight HUD like a brass plate on the bridge — big enough to
+// read in a thumbnail, quiet enough to fly with.
+function drawExpeditionNameplate(ctx, state) {
+  if (state.mode !== 'space') return;
+  const width = 560;
+  const x = (VIEW_WIDTH - width) / 2;
+  const y = VIEW_HEIGHT - 168;
+  roundRectPath(ctx, x, y, width, 66, 12);
+  ctx.fillStyle = 'rgba(8,16,36,0.88)';
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.amber;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  ctx.textAlign = 'center';
+  ctx.font = '700 32px system-ui, sans-serif';
+  ctx.fillStyle = PALETTE.amberSoft;
+  ctx.fillText('THE AMBER REACH', VIEW_WIDTH / 2, y + 32);
+  ctx.font = '600 16px system-ui, sans-serif';
+  ctx.fillStyle = PALETTE.teal;
+  ctx.fillText('Starfall Cartographer · ISV Lantern survey', VIEW_WIDTH / 2, y + 54);
 }
 
 function drawToastBodyIcon(ctx, state, bodyId, cx, cy) {
-  const body = [...state.sector.planets, ...state.sector.sites].find((entry) => entry.id === bodyId);
+  const body = [...state.sector.planets, ...state.sector.sites, ...state.sector.anomalies].find((entry) => entry.id === bodyId);
   if (!body) return false;
+  if (state.sector.anomalies.includes(body)) {
+    ctx.fillStyle = body.markerColor;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 9);
+    ctx.lineTo(cx + 7, cy);
+    ctx.lineTo(cx, cy + 9);
+    ctx.lineTo(cx - 7, cy);
+    ctx.closePath();
+    ctx.fill();
+    return true;
+  }
   if (state.sector.sites.includes(body)) {
     ctx.strokeStyle = PALETTE.violet;
     ctx.lineWidth = 1.8;
@@ -145,11 +180,11 @@ function drawToastBodyIcon(ctx, state, bodyId, cx, cy) {
 function drawToast(ctx, state) {
   const toast = state.exp.toast;
   if (!toast || state.time > toast.until) return;
-  ctx.font = '700 15px system-ui, sans-serif';
+  ctx.font = '700 17px system-ui, sans-serif';
   const iconRoom = toast.bodyId ? 34 : 0;
-  const width = ctx.measureText(toast.text).width + 36 + iconRoom;
+  const width = ctx.measureText(toast.text).width + 40 + iconRoom;
   const x = (VIEW_WIDTH - width) / 2;
-  const y = 90;
+  const y = 104;
   roundRectPath(ctx, x, y, width, 30, 15);
   ctx.fillStyle = 'rgba(30,22,6,0.92)';
   ctx.fill();
@@ -165,10 +200,8 @@ function drawToast(ctx, state) {
 function nearestBodyForCard(state) {
   if (state.ship.scanTarget) return state.ship.scanTarget.target;
   let best = null;
-  // The survey drone's long-range assay keeps a target card on
-  // bodies well beyond the naked-eye card range.
-  let bestDistance = state.upgrades.includes('survey-drone') ? 1500 : 720;
-  for (const body of [...state.sector.planets, ...state.sector.sites]) {
+  let bestDistance = 720;
+  for (const body of [...state.sector.planets, ...state.sector.sites, ...state.sector.anomalies]) {
     const distance = distanceBetween(state.ship, body) - body.r;
     if (distance < bestDistance) {
       bestDistance = distance;
@@ -181,36 +214,38 @@ function nearestBodyForCard(state) {
 function drawTargetCard(ctx, state) {
   if (state.mode !== 'space' && state.mode !== 'dock') return;
   const target = nearestBodyForCard(state);
-  const x = VIEW_WIDTH - 270;
+  const x = VIEW_WIDTH - 300;
   const y = 14;
-  const width = 256;
+  const width = 286;
   if (!target) return;
   const isSite = state.sector.sites.includes(target);
+  const isAnomaly = state.sector.anomalies.includes(target);
+  const known = target.charted || target.investigated || target.scanned;
   const range = Math.max(0, Math.round(distanceBetween(state.ship, target) - target.r));
   const scanning = state.ship.scanning && state.ship.scanTarget?.target === target;
   const progress = target.scanProgress ?? 0;
-  const height = scanning || progress > 0 ? 104 : 84;
+  const height = scanning || progress > 0 ? 118 : 96;
   drawPanel(ctx, x, y, width, height);
-  ctx.font = '700 11px system-ui, sans-serif';
+  ctx.font = '700 12px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.creamDim;
-  ctx.fillText(isSite ? 'SITE' : 'WORLD', x + 12, y + 18);
-  ctx.font = '700 18px system-ui, sans-serif';
+  ctx.fillText(isAnomaly ? 'ANOMALY' : isSite ? 'SITE' : 'WORLD', x + 14, y + 20);
+  ctx.font = '700 22px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText(target.charted || target.investigated ? target.name : 'Uncharted body', x + 12, y + 40);
-  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText(known ? target.name : isAnomaly ? 'Unknown anomaly' : 'Uncharted body', x + 14, y + 46);
+  ctx.font = '13.5px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.creamDim;
-  ctx.fillText(target.charted || target.investigated ? target.classLabel : 'Scan to chart this world', x + 12, y + 58);
-  ctx.font = '12px ui-monospace, monospace';
+  ctx.fillText(known ? target.classLabel : isAnomaly ? `Scan to claim +${target.dataValue} DATA` : 'Scan to chart this world', x + 14, y + 66);
+  ctx.font = '700 14px ui-monospace, monospace';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText(`Range ${range} m · speed ${Math.round(shipSpeed(state.ship))}`, x + 12, y + 76);
+  ctx.fillText(`Range ${range} m · speed ${Math.round(shipSpeed(state.ship))}`, x + 14, y + 86);
   if (scanning || progress > 0) {
     ctx.fillStyle = PALETTE.teal;
-    ctx.fillText(`Scanning… ${Math.round(progress * 100)}%`, x + 12, y + 94);
-    roundRectPath(ctx, x + 118, y + 86, 124, 7, 3);
+    ctx.fillText(`Scanning… ${Math.round(progress * 100)}%`, x + 14, y + 108);
+    roundRectPath(ctx, x + 140, y + 99, 130, 8, 4);
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
     ctx.fill();
-    roundRectPath(ctx, x + 118, y + 86, Math.max(4, 124 * progress), 7, 3);
+    roundRectPath(ctx, x + 140, y + 99, Math.max(5, 130 * progress), 8, 4);
     ctx.fillStyle = PALETTE.teal;
     ctx.fill();
   }
@@ -234,31 +269,31 @@ function wrapLogText(ctx, text, maxWidth) {
 }
 
 function drawDiscoveryLog(ctx, state) {
-  const width = 256;
+  const width = 286;
   // Docked, the right side belongs to the station panel, so the log
   // moves under the resource panel on the left.
   const docked = state.mode === 'dock';
   const x = docked ? 14 : VIEW_WIDTH - width - 14;
-  const y = docked ? 166 : state.mode === 'surface' ? 14 : 128;
+  const y = docked ? 200 : state.mode === 'surface' ? 14 : 142;
   const entries = state.exp.log.slice(0, 5);
-  const height = 34 + entries.length * 30;
+  const height = 40 + entries.length * 34;
   drawPanel(ctx, x, y, width, height);
-  ctx.font = '700 11px system-ui, sans-serif';
+  ctx.font = '700 13px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amberSoft;
-  ctx.fillText('DISCOVERY LOG', x + 12, y + 18);
-  ctx.font = '11.5px ui-monospace, monospace';
-  let cursorY = y + 36;
+  ctx.fillText('DISCOVERY LOG', x + 14, y + 21);
+  ctx.font = '13px ui-monospace, monospace';
+  let cursorY = y + 42;
   for (const entry of entries) {
     const stamp = formatMissionClock(entry.at);
     ctx.fillStyle = PALETTE.teal;
-    ctx.fillText(stamp, x + 12, cursorY);
-    const lines = wrapLogText(ctx, entry.text, width - 78);
+    ctx.fillText(stamp, x + 14, cursorY);
+    const lines = wrapLogText(ctx, entry.text, width - 92);
     ctx.fillStyle = PALETTE.cream;
     lines.forEach((line, index) => {
-      ctx.fillText(line, x + 66, cursorY + index * 13);
+      ctx.fillText(line, x + 78, cursorY + index * 15);
     });
-    cursorY += Math.max(16, lines.length * 13 + 4);
+    cursorY += Math.max(19, lines.length * 15 + 5);
   }
 }
 
@@ -346,6 +381,17 @@ function drawMinimap(ctx, state) {
     const point = toMap(site.x, site.y);
     ctx.strokeRect(point.x - 2.5, point.y - 2.5, 5, 5);
   }
+  for (const anomaly of state.sector.anomalies) {
+    const point = toMap(anomaly.x, anomaly.y);
+    ctx.fillStyle = anomaly.scanned ? PALETTE.teal : anomaly.markerColor;
+    ctx.beginPath();
+    ctx.moveTo(point.x, point.y - 4);
+    ctx.lineTo(point.x + 3.4, point.y);
+    ctx.lineTo(point.x, point.y + 4);
+    ctx.lineTo(point.x - 3.4, point.y);
+    ctx.closePath();
+    ctx.fill();
+  }
   if (state.waypoint) {
     const ship = toMap(state.ship.x, state.ship.y);
     const target = toMap(state.waypoint.x, state.waypoint.y);
@@ -386,7 +432,7 @@ function drawPromptAndHints(ctx, state) {
   const hints = state.mode === 'surface'
     ? 'WASD drive · E scan obelisk · L lift off at pad · M chart · 0 mute'
     : state.mode === 'dock'
-      ? 'Click a service or press 1–9, 0 · F / E undock'
+      ? 'Click a service or press 1–7 · F / E undock'
       : 'W thrust · A/D turn · Shift boost · Space brake · E scan/dock · L land · click sets course · T autopilot · M chart';
   ctx.fillText(hints, VIEW_WIDTH / 2, VIEW_HEIGHT - 14);
 }
@@ -398,13 +444,16 @@ export function drawHud(ctx, state) {
   drawTargetCard(ctx, state);
   drawDiscoveryLog(ctx, state);
   drawMinimap(ctx, state);
+  drawExpeditionNameplate(ctx, state);
   drawPromptAndHints(ctx, state);
   if (state.mode === 'dock') drawDockPanel(ctx, state);
 }
 
 // ---- dock panel -------------------------------------------------------------
 
-const DOCK_PANEL = { x: 862, y: 104, width: 404, rowHeight: 42, headerHeight: 78 };
+// Seven services, seven fat rows: name, effect, and price all
+// readable without squinting.
+const DOCK_PANEL = { x: 820, y: 96, width: 446, rowHeight: 58, headerHeight: 84 };
 
 export function dockButtonRects(state) {
   const rects = [];
@@ -422,9 +471,9 @@ export function dockButtonRects(state) {
   rects.push({
     id: 'undock',
     x: DOCK_PANEL.x + 14,
-    y: DOCK_PANEL.y + DOCK_PANEL.headerHeight + services.length * DOCK_PANEL.rowHeight + 4,
+    y: DOCK_PANEL.y + DOCK_PANEL.headerHeight + services.length * DOCK_PANEL.rowHeight + 6,
     width: DOCK_PANEL.width - 28,
-    height: 34,
+    height: 42,
     disabled: false,
   });
   return rects;
@@ -432,54 +481,55 @@ export function dockButtonRects(state) {
 
 function drawDockPanel(ctx, state) {
   const services = dockServicesModel(state);
-  const height = DOCK_PANEL.headerHeight + services.length * DOCK_PANEL.rowHeight + 52;
+  const height = DOCK_PANEL.headerHeight + services.length * DOCK_PANEL.rowHeight + 62;
   drawPanel(ctx, DOCK_PANEL.x, DOCK_PANEL.y, DOCK_PANEL.width, height);
   ctx.textAlign = 'left';
-  ctx.font = '700 12px system-ui, sans-serif';
+  ctx.font = '700 13px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.creamDim;
-  ctx.fillText('ANCHORHOLD STATION', DOCK_PANEL.x + 16, DOCK_PANEL.y + 24);
-  ctx.font = '700 20px system-ui, sans-serif';
+  ctx.fillText('ANCHORHOLD STATION', DOCK_PANEL.x + 18, DOCK_PANEL.y + 26);
+  ctx.font = '700 24px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText('Docked — station services', DOCK_PANEL.x + 16, DOCK_PANEL.y + 48);
-  ctx.font = '700 13px ui-monospace, monospace';
+  ctx.fillText('Docked — station services', DOCK_PANEL.x + 18, DOCK_PANEL.y + 54);
+  ctx.font = '700 16px ui-monospace, monospace';
   ctx.fillStyle = PALETTE.teal;
-  ctx.fillText(`DATA ${state.exp.data} · O2 refilled free`, DOCK_PANEL.x + 16, DOCK_PANEL.y + 68);
+  ctx.fillText(`DATA ${state.exp.data} · O2 refilled free`, DOCK_PANEL.x + 18, DOCK_PANEL.y + 76);
 
   const rects = dockButtonRects(state);
   services.forEach((service, index) => {
     const rect = rects[index];
-    roundRectPath(ctx, rect.x, rect.y, rect.width, rect.height, 7);
-    ctx.fillStyle = service.owned ? 'rgba(87,214,201,0.14)' : service.disabled ? 'rgba(255,255,255,0.04)' : 'rgba(242,178,74,0.12)';
+    roundRectPath(ctx, rect.x, rect.y, rect.width, rect.height, 9);
+    ctx.fillStyle = service.owned ? 'rgba(87,214,201,0.16)' : service.disabled ? 'rgba(255,255,255,0.04)' : 'rgba(242,178,74,0.14)';
     ctx.fill();
     ctx.strokeStyle = service.owned ? PALETTE.teal : service.disabled ? 'rgba(255,255,255,0.14)' : PALETTE.amber;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.font = '700 12px ui-monospace, monospace';
+    ctx.font = '700 16px ui-monospace, monospace';
     ctx.fillStyle = PALETTE.creamDim;
-    ctx.fillText(index === 9 ? '0' : String(index + 1), rect.x + 10, rect.y + 22);
-    ctx.font = '700 13.5px system-ui, sans-serif';
+    ctx.fillText(String(index + 1), rect.x + 14, rect.y + 32);
+    ctx.font = '700 18px system-ui, sans-serif';
     ctx.fillStyle = service.disabled && !service.owned ? PALETTE.creamDim : PALETTE.cream;
-    ctx.fillText(service.name, rect.x + 30, rect.y + 16);
-    ctx.font = '10.5px system-ui, sans-serif';
+    ctx.fillText(service.name, rect.x + 40, rect.y + 24);
+    ctx.font = '600 13.5px system-ui, sans-serif';
     ctx.fillStyle = PALETTE.creamDim;
-    ctx.fillText(service.detail, rect.x + 30, rect.y + 30);
-    ctx.font = '700 12.5px ui-monospace, monospace';
+    ctx.fillText(service.detail, rect.x + 40, rect.y + 43);
+    ctx.font = '700 17px ui-monospace, monospace';
     ctx.textAlign = 'right';
     ctx.fillStyle = service.owned ? PALETTE.teal : PALETTE.amberSoft;
-    ctx.fillText(service.owned ? 'OWNED' : `${service.price} DATA`, rect.x + rect.width - 12, rect.y + 22);
+    ctx.fillText(service.owned ? 'OWNED' : `${service.price} DATA`, rect.x + rect.width - 14, rect.y + 32);
     ctx.textAlign = 'left';
   });
 
   const undock = rects[rects.length - 1];
-  roundRectPath(ctx, undock.x, undock.y, undock.width, undock.height, 7);
-  ctx.fillStyle = 'rgba(87,214,201,0.16)';
+  roundRectPath(ctx, undock.x, undock.y, undock.width, undock.height, 9);
+  ctx.fillStyle = 'rgba(87,214,201,0.18)';
   ctx.fill();
   ctx.strokeStyle = PALETTE.teal;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
-  ctx.font = '700 14px system-ui, sans-serif';
+  ctx.font = '700 17px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText('Undock — F', undock.x + undock.width / 2, undock.y + 22);
+  ctx.fillText('Undock — F', undock.x + undock.width / 2, undock.y + 27);
 }
 
 // ---- overlays -----------------------------------------------------------------
@@ -496,8 +546,8 @@ export function drawTitleOverlay(ctx, state) {
   ctx.fillText('Starfall Cartographer', VIEW_WIDTH / 2, 228);
   ctx.font = '15px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText('Captain the ISV Lantern. Chart nine worlds, recover samples,', VIEW_WIDTH / 2, 268);
-  ctx.fillText('investigate the Hollow Saint and The Choir — then bring her home.', VIEW_WIDTH / 2, 290);
+  ctx.fillText('Captain the ISV Lantern. Chart six worlds, recover samples,', VIEW_WIDTH / 2, 268);
+  ctx.fillText('scan the anomalies, wake the Hollow Saint — then bring her home.', VIEW_WIDTH / 2, 290);
   const pulse = 0.75 + 0.25 * Math.sin(state.time * 3);
   ctx.font = '700 20px system-ui, sans-serif';
   ctx.fillStyle = `rgba(255,217,138,${pulse})`;

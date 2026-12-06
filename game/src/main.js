@@ -57,7 +57,7 @@ function launchExpedition() {
   state.time = 0;
   state.flare.nextAt = 78;
   addLogEntry(state, 'Expedition launched from Anchorhold Station.');
-  showToast(state, 'Expedition launched — chart 4 worlds');
+  showToast(state, 'Expedition launched — chart 3 worlds');
   playUiClick();
 }
 
@@ -128,9 +128,8 @@ function handleDockInput() {
   }
   const services = dockServicesModel(state);
   for (let i = 0; i < services.length; i++) {
-    // Ten services: keys 1-9 buy the first nine, 0 buys the tenth.
-    const keyName = i === 9 ? 'Digit0' : `Digit${i + 1}`;
-    if (keyTapped(keyName) && buyDockService(state, services[i].id)) playUiClick();
+    // Seven services: keys 1-7 buy them in panel order.
+    if (keyTapped(`Digit${i + 1}`) && buyDockService(state, services[i].id)) playUiClick();
   }
   if (keyTapped('KeyF', 'KeyE')) leaveDock();
 }
@@ -148,7 +147,7 @@ function setWaypointFromClick(click) {
     world = screenToWorld(state, click.x, click.y);
   }
   let label = 'Waypoint';
-  for (const body of [...state.sector.planets, ...state.sector.sites, state.sector.station]) {
+  for (const body of [...state.sector.planets, ...state.sector.sites, ...state.sector.anomalies, state.sector.station]) {
     if (Math.hypot(world.x - body.x, world.y - body.y) < body.r + 60) {
       world = { x: body.x, y: body.y };
       label = body.name;
@@ -173,7 +172,8 @@ function updatePrompt() {
     } else if (dock) {
       state.promptText = dock.slowEnough ? 'F — Dock at Anchorhold Station' : 'Too fast to dock — brake with Space';
     } else if (found) {
-      const name = found.target.charted || found.target.investigated ? found.target.name : 'uncharted body';
+      const known = found.target.charted || found.target.investigated || found.target.scanned;
+      const name = known ? found.target.name : found.kind === 'anomaly' ? 'the anomaly' : 'uncharted body';
       state.promptText = state.ship.scanning ? `Scanning ${name}…` : `E — Scan ${name}`;
     } else if (state.ship.scooping) {
       state.promptText = 'Scooping ring fuel at Vesper Prime';
@@ -226,8 +226,7 @@ function updateComets(dt) {
 }
 
 function stepGame(dt) {
-  // Docked, 0 buys the tenth service instead of toggling mute.
-  if (keyTapped('Digit0') && state.mode !== 'dock') toggleMute();
+  if (keyTapped('Digit0')) toggleMute();
 
   if (state.mode === 'title') {
     state.time += dt;

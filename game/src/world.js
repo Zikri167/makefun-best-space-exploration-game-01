@@ -3,6 +3,7 @@
 // generates a surface map for each landable planet on demand.
 import { makeSeededRandom, randomRange, randomInt, hashStringToSeed } from './random.js';
 import { PLANET_DEFINITIONS, SITE_DEFINITIONS, SECTOR_HALF_SIZE, ROVER_TUNING } from './config.js';
+import { buildAnomalies } from './anomalies.js';
 
 export function buildSector(seed) {
   const random = makeSeededRandom(seed * 7919 + 13);
@@ -38,6 +39,7 @@ export function buildSector(seed) {
     station: { x: 0, y: 0, r: 58, name: 'Anchorhold Station' },
     planets,
     sites,
+    anomalies: buildAnomalies(seed),
     asteroids: buildAsteroidBelt(random),
     starLayers: buildStarLayers(random),
     nebulaTile: buildNebulaTile(seed),
@@ -61,15 +63,6 @@ const MOON_CATALOG = {
   ],
   lumen: [
     { name: 'Shard', orbitScale: 2.0, size: 11, speed: 0.066, tint: '#e6d5ff' },
-  ],
-  sylvara: [
-    { name: 'Fern', orbitScale: 2.05, size: 12, speed: 0.058, tint: '#d8ffd0' },
-  ],
-  auralis: [
-    { name: 'Veil', orbitScale: 2.2, size: 11, speed: 0.05, tint: '#c8ffe8' },
-  ],
-  umbra: [
-    { name: 'Cinder', orbitScale: 1.95, size: 10, speed: 0.072, tint: '#ffb37a' },
   ],
 };
 
@@ -221,7 +214,7 @@ export function buildSurface(planet, sectorSeed) {
   }
 
   const hazards = [];
-  const hazardKinds = { volcanic: 6, ice: 7, jungle: 6, obsidian: 6, aurora: 5 };
+  const hazardKinds = { volcanic: 6, ice: 7 };
   if (hazardKinds[planet.kind]) {
     const hazardCount = hazardKinds[planet.kind];
     for (let i = 0; i < hazardCount; i++) {
@@ -312,45 +305,20 @@ export function buildSurface(planet, sectorSeed) {
     }
   }
 
-  // Signature terrain for the outer worlds: jungle canopy crowns,
-  // aurora light ribbons pooling on snow, obsidian glass shards.
+  // Signature terrain for the crystal world: tall lumen prisms
+  // standing out of the violet ground, catching the light.
   const features = [];
-  if (planet.kind === 'jungle') {
-    for (let i = 0; i < 46; i++) {
+  if (planet.kind === 'crystal') {
+    for (let i = 0; i < 42; i++) {
       const angle = randomRange(random, 0, Math.PI * 2);
-      const distance = Math.sqrt(random()) * (reach - 90);
+      const distance = Math.sqrt(random()) * (reach - 80);
       features.push({
-        kind: 'canopy',
+        kind: 'prism',
         x: Math.cos(angle) * distance,
         y: Math.sin(angle) * distance,
-        r: randomRange(random, 34, 86),
-        shade: randomRange(random, 0.7, 1.2),
-        phase: randomRange(random, 0, Math.PI * 2),
-      });
-    }
-  } else if (planet.kind === 'aurora') {
-    for (let i = 0; i < 7; i++) {
-      features.push({
-        kind: 'ribbon',
-        x: randomRange(random, -reach * 0.8, reach * 0.8),
-        y: randomRange(random, -reach * 0.8, reach * 0.8),
-        length: randomRange(random, 420, 900),
-        bend: randomRange(random, -160, 160),
-        hue: i % 3,
-        phase: randomRange(random, 0, Math.PI * 2),
-      });
-    }
-  } else if (planet.kind === 'obsidian') {
-    for (let i = 0; i < 60; i++) {
-      const angle = randomRange(random, 0, Math.PI * 2);
-      const distance = Math.sqrt(random()) * (reach - 70);
-      features.push({
-        kind: 'shard',
-        x: Math.cos(angle) * distance,
-        y: Math.sin(angle) * distance,
-        size: randomRange(random, 10, 30),
+        size: randomRange(random, 12, 30),
         turn: randomRange(random, 0, Math.PI * 2),
-        glow: random() < 0.35,
+        glow: random() < 0.4,
       });
     }
   }

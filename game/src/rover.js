@@ -25,8 +25,7 @@ export function createRover(surface) {
 }
 
 export function roverMaxOxygen(state) {
-  const base = ROVER_TUNING.oxygenSeconds * (ownsUpgrade(state, 'long-tank') ? 1.5 : 1);
-  return base + (ownsUpgrade(state, 'cargo-bay') ? 30 : 0);
+  return ROVER_TUNING.oxygenSeconds * (ownsUpgrade(state, 'long-tank') ? 1.5 : 1);
 }
 
 export function roverDistanceToPad(state) {
@@ -120,7 +119,7 @@ export function updateRover(state, dt) {
     if (Math.hypot(rover.x - node.x, rover.y - node.y) < ROVER_TUNING.collectRadius) {
       node.taken = true;
       playSampleBlip();
-      onSampleRecovered(state, planet, ownsUpgrade(state, 'survey-drone') ? 10 : 0);
+      onSampleRecovered(state, planet);
       for (let i = 0; i < 10; i++) {
         const angle = (i / 10) * Math.PI * 2;
         spawnParticle(state, {

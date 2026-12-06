@@ -19,6 +19,7 @@ export function createExpedition() {
     chartedCount: 0,
     sitesDone: 0,
     ruinsScanned: 0,
+    anomaliesFound: 0,
     stageIndex: 0,
     stageProgress: 0,
     log: [],
@@ -94,18 +95,28 @@ export function onSiteInvestigated(state, site) {
   checkContractProgress(state);
 }
 
-export function onSampleRecovered(state, planet, droneBonus = 0) {
+export function onSampleRecovered(state, planet) {
   state.exp.samples += 1;
-  const total = DATA_VALUES.sample + droneBonus;
-  awardData(state, total, `Sample secured: ${planet.sampleName}${droneBonus ? ' (drone assay)' : ''}`);
-  showToast(state, `SAMPLE — ${planet.sampleName} secured · +${total} DATA`, 2.4, planet);
+  awardData(state, DATA_VALUES.sample, `Sample secured: ${planet.sampleName}`);
+  showToast(state, `SAMPLE — ${planet.sampleName} secured · +${DATA_VALUES.sample} DATA`, 2.4, planet);
+  checkContractProgress(state);
+}
+
+// A scanned anomaly pays its DATA, writes its strange line to
+// the log, and counts as a filed discovery for the score.
+export function onAnomalyScanned(state, anomaly) {
+  state.exp.anomaliesFound += 1;
+  awardData(state, anomaly.dataValue, `Anomaly scanned: ${anomaly.name}`);
+  addLogEntry(state, anomaly.chartLine);
+  showToast(state, `ANOMALY — ${anomaly.name} scanned · +${anomaly.dataValue} DATA`, 3.6, anomaly);
+  playDiscoveryChime();
   checkContractProgress(state);
 }
 
 // Every charted world, investigated site, recovered sample, decoded
-// ruin, and sampled comet tail is one filed discovery.
+// ruin, and scanned anomaly is one filed discovery.
 export function discoveryCountOf(state) {
-  return state.exp.chartedCount + state.exp.sitesDone + state.exp.samples + state.exp.ruinsScanned;
+  return state.exp.chartedCount + state.exp.sitesDone + state.exp.samples + state.exp.ruinsScanned + state.exp.anomaliesFound;
 }
 
 export function onRuinScanned(state, loreLine) {
@@ -118,11 +129,11 @@ export function onRuinScanned(state, loreLine) {
 
 export function computeFinalScore(state) {
   const timeBonus = Math.max(0, 900 - Math.floor(state.time));
-  const sampleWeight = state.upgrades.includes('cargo-bay') ? 50 : 25;
   const score = Math.round(
     state.exp.dataEarned +
-    state.exp.samples * sampleWeight +
+    state.exp.samples * 25 +
     state.exp.chartedCount * 50 +
+    state.exp.anomaliesFound * 30 +
     discoveryCountOf(state) * 10 +
     Math.max(0, Math.round(state.ship.hull)) +
     timeBonus,
