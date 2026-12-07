@@ -3,7 +3,8 @@
 // main.js owns the mode state machine; this module moves the ship.
 import { SHIP_TUNING, SUN_DIRECTION, DATA_VALUES, DOCK_PRICES, UPGRADE_CATALOG } from './config.js';
 import { keyHeld, keyTapped } from './input.js';
-import { addLogEntry, showToast, awardData, onPlanetCharted, onSiteInvestigated, onAnomalyScanned } from './missions.js';
+import { addLogEntry, showToast, awardData, onPlanetCharted, onSiteInvestigated, onAnomalyScanned, onCometDustSampled } from './missions.js';
+import { onSignalAnswered, signalScanSeconds } from './events.js';
 import { anomalyScanSeconds } from './anomalies.js';
 import { playScanPing, playCollisionThud, playFlareWarning, playAlarm, setEngineLevel } from './audio.js';
 
@@ -133,6 +134,10 @@ export function findScanTarget(state) {
   if (vesper.charted && !vesper.ringResonanceDone && inVesperRing(state)) {
     consider(vesper, 'ring', 0, 2.6);
   }
+  const signal = state.signal?.active;
+  if (signal) {
+    consider(signal, 'signal', distanceBetween(ship, signal) - signal.r, signalScanSeconds());
+  }
   return best;
 }
 
@@ -185,6 +190,10 @@ function completeScan(state, target, kind) {
     target.ringResonanceDone = true;
     awardData(state, DATA_VALUES.ringResonance, 'Vesper ring resonance mapped');
     showToast(state, `DISCOVERY — Vesper Prime ring resonance mapped · +${DATA_VALUES.ringResonance} DATA`, 3.6, target);
+  } else if (kind === 'signal') {
+    target.scanned = true;
+    target.charted = true;
+    onSignalAnswered(state, target);
   }
 }
 
@@ -464,6 +473,7 @@ function updateCometFlyby(state) {
       comet.sampledThisPass = true;
       awardData(state, COMET_SAMPLE_DATA, `${comet.name} tail sampled`);
       showToast(state, `COMET — ${comet.name} tail sampled · +${COMET_SAMPLE_DATA} DATA`);
+      if (comet.hero) onCometDustSampled(state, comet);
       for (let i = 0; i < 12; i++) {
         const angle = (i / 12) * Math.PI * 2;
         spawnParticle(state, {

@@ -6,6 +6,7 @@
 import { buildSurface } from './world.js';
 import { createRover } from './rover.js';
 import { spawnParticle, updateParticles } from './ship.js';
+import { seedAtlasFinds } from './atlas.js';
 
 export function parseShotRequest() {
   const params = new URLSearchParams(window.location.search);
@@ -33,6 +34,28 @@ function scanAnomalies(state, ids) {
     }
   }
   state.exp.anomaliesFound = ids.length;
+}
+
+// Raise a distress signal at a chosen spot, mid-countdown, the
+// way the events system would have raised it in real flight.
+function raiseStagedSignal(state, x, y, secondsLeft) {
+  state.signal.active = {
+    id: 'signal-staged',
+    kind: 'distress-signal',
+    name: 'Drift pod K-7',
+    classLabel: 'Distress signal',
+    x,
+    y,
+    r: 30,
+    charted: false,
+    investigated: false,
+    scanned: false,
+    scanProgress: 0,
+    raisedAt: state.time - 40,
+    expiresAt: state.time + secondsLeft,
+    pulsePhase: 0,
+  };
+  state.signal.raised = 1;
 }
 
 function stageCover(state) {
@@ -63,8 +86,8 @@ function stageCover(state) {
   // Amber Comet crossing above the Lantern, and Vesper's moons on
   // the lit side of their orbits where the camera can see them.
   const heroComet = state.sector.comets[0];
-  heroComet.x = vesper.x - 374;
-  heroComet.y = vesper.y - 154;
+  heroComet.x = vesper.x + 78;
+  heroComet.y = vesper.y - 176;
   heroComet.angle = -0.6;
   for (const moon of vesper.moons) {
     const wanted = moon.name === 'Sable' ? 3.9 : 1.9;
@@ -73,6 +96,14 @@ function stageCover(state) {
   vesper.scanProgress = 0.62;
   state.ship.scanTarget = { target: vesper, kind: 'ring', surfaceDistance: 120, duration: 2.6 };
   state.waypoint = { x: miren.x, y: miren.y, label: 'Miren' };
+  // A distress call burning at the frame's lower-left edge and
+  // an atlas already filling: the cover's next decisions.
+  raiseStagedSignal(state, state.ship.x - 30, state.ship.y + 188, 96);
+  seedAtlasFinds(state, [
+    'world:vesper', 'world:miren', 'world:threnos', 'world:caldera',
+    'sample:tide-crystals', 'sample:ember-shards',
+    'anomaly:amber-bloom', 'moon:Sable',
+  ]);
   state.camera.x = state.ship.x + 218;
   state.camera.y = state.ship.y - 8;
   state.camera.zoom = 1.02;
@@ -92,6 +123,11 @@ function stageSurface(state) {
   const miren = state.sector.planets[1];
   chartWorlds(state, ['vesper', 'miren', 'threnos']);
   scanAnomalies(state, ['amber-bloom']);
+  seedAtlasFinds(state, [
+    'world:vesper', 'world:miren', 'world:threnos',
+    'sample:tide-crystals', 'sample:cryo-cores',
+    'anomaly:amber-bloom', 'moon:Tidelet',
+  ]);
   state.mode = 'surface';
   state.time = 312;
   state.exp.data = 124;
@@ -163,6 +199,13 @@ function stageChart(state) {
   state.ship.oxygen = 88;
   state.ship.hull = 93;
   state.waypoint = { x: miren.x, y: miren.y, label: 'Miren' };
+  raiseStagedSignal(state, 2100, -200, 118);
+  seedAtlasFinds(state, [
+    'world:vesper', 'world:miren', 'world:threnos', 'world:caldera',
+    'sample:tide-crystals', 'sample:cryo-cores', 'sample:ember-shards',
+    'anomaly:amber-bloom', 'site:hollow-saint',
+    'moon:Sable', 'moon:Tidelet',
+  ]);
   state.camera.x = state.ship.x;
   state.camera.y = state.ship.y;
   setLog(state, [
@@ -204,11 +247,59 @@ function stageDock(state) {
   ]);
 }
 
+// The atlas late in a strong expedition: five worlds charted,
+// five sample kinds filed, both wrecks and two anomalies
+// scanned, three moons sighted — 17 of 22 finds, grade A,
+// one leg from home.
+function stageAtlas(state) {
+  const miren = state.sector.planets[1];
+  chartWorlds(state, ['vesper', 'miren', 'threnos', 'caldera', 'ostra']);
+  scanAnomalies(state, ['amber-bloom', 'kestrel-hulk']);
+  state.sector.sites[0].investigated = true;
+  state.sector.sites[0].charted = true;
+  state.sector.sites[1].investigated = true;
+  state.sector.sites[1].charted = true;
+  seedAtlasFinds(state, [
+    'world:vesper', 'world:miren', 'world:threnos', 'world:caldera', 'world:ostra',
+    'sample:tide-crystals', 'sample:cryo-cores', 'sample:ember-shards', 'sample:etched-tablets', 'sample:comet-dust',
+    'anomaly:amber-bloom', 'anomaly:kestrel-hulk', 'site:hollow-saint', 'site:choir',
+    'moon:Sable', 'moon:Wick', 'moon:Tidelet',
+  ]);
+  state.mode = 'space';
+  state.atlasOpen = true;
+  state.time = 642;
+  state.exp.data = 238;
+  state.exp.dataEarned = 864;
+  state.exp.samples = 9;
+  state.exp.sitesDone = 2;
+  state.exp.ruinsScanned = 2;
+  state.exp.stageIndex = 5;
+  state.upgrades = ['ion-engine', 'deep-scanner', 'long-tank'];
+  state.ship.x = 600;
+  state.ship.y = 900;
+  state.ship.angle = -0.4;
+  state.ship.fuel = 71;
+  state.ship.oxygen = 86;
+  state.ship.hull = 94;
+  state.waypoint = { x: miren.x, y: miren.y, label: 'Miren' };
+  state.camera.x = state.ship.x;
+  state.camera.y = state.ship.y;
+  setLog(state, [
+    [618, 'Moon sighted: Wick +15 DATA'],
+    [584, 'Amber Comet tail sampled +15 DATA'],
+    [540, 'Investigated The Choir +80 DATA'],
+    [498, 'Sample secured: etched tablets +10 DATA'],
+    [452, 'Anomaly scanned: Kestrel Hulk +45 DATA'],
+    [410, 'Charted Ostra — Desert world'],
+  ]);
+}
+
 export function stageShot(state, shotName) {
   state.stagedShot = shotName;
   if (shotName === 'cover') stageCover(state);
   else if (shotName === 'surface') stageSurface(state);
   else if (shotName === 'chart') stageChart(state);
+  else if (shotName === 'atlas') stageAtlas(state);
   else if (shotName === 'dock') stageDock(state);
   else stageCover(state);
 }

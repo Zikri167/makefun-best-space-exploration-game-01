@@ -2,7 +2,7 @@
 // planets, sites, the asteroid belt, starfield, nebula backdrop — and
 // generates a surface map for each landable planet on demand.
 import { makeSeededRandom, randomRange, randomInt, hashStringToSeed } from './random.js';
-import { PLANET_DEFINITIONS, SITE_DEFINITIONS, SECTOR_HALF_SIZE, ROVER_TUNING } from './config.js';
+import { PLANET_DEFINITIONS, SITE_DEFINITIONS, SECTOR_HALF_SIZE, ROVER_TUNING, sampleKindForPlanet } from './config.js';
 import { buildAnomalies } from './anomalies.js';
 
 export function buildSector(seed) {
@@ -170,24 +170,60 @@ function buildNebulaTile(seed) {
   const random = makeSeededRandom(seed * 104729 + 7);
   const tints = [
     'rgba(46, 90, 160,',
-    'rgba(28, 130, 140,',
-    'rgba(120, 70, 160,',
-    'rgba(190, 120, 40,',
+    'rgba(28, 140, 150,',
+    'rgba(140, 80, 190,',
+    'rgba(220, 140, 50,',
+    'rgba(90, 200, 190,',
+    'rgba(240, 180, 90,',
   ];
-  for (let i = 0; i < 46; i++) {
+  // Broad weather first, then bright cores, then dark dust
+  // lanes carved across the glow so the sky has depth.
+  for (let i = 0; i < 64; i++) {
     const x = randomRange(random, 0, size);
     const y = randomRange(random, 0, size);
-    const radius = randomRange(random, 60, 210);
+    const radius = randomRange(random, 60, 230);
     const tint = tints[i % tints.length];
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    gradient.addColorStop(0, `${tint}0.16)`);
-    gradient.addColorStop(0.55, `${tint}0.06)`);
+    gradient.addColorStop(0, `${tint}0.20)`);
+    gradient.addColorStop(0.55, `${tint}0.07)`);
     gradient.addColorStop(1, `${tint}0)`);
     ctx.fillStyle = gradient;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
   }
+  for (let i = 0; i < 22; i++) {
+    const x = randomRange(random, 0, size);
+    const y = randomRange(random, 0, size);
+    const radius = randomRange(random, 18, 64);
+    const tint = tints[(i * 2 + 1) % tints.length];
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, `${tint}0.30)`);
+    gradient.addColorStop(1, `${tint}0)`);
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 14; i++) {
+    const x = randomRange(random, 0, size);
+    const y = randomRange(random, 0, size);
+    const radius = randomRange(random, 40, 130);
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, 'rgba(0,0,0,0.34)');
+    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gradient;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(randomRange(random, 0, Math.PI));
+    ctx.scale(1, 0.32);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalCompositeOperation = 'source-over';
   return canvas;
 }
 
@@ -210,6 +246,7 @@ export function buildSurface(planet, sectorSeed) {
       taken: false,
       glowPhase: randomRange(random, 0, Math.PI * 2),
       size: randomRange(random, 0.8, 1.3),
+      kindId: sampleKindForPlanet(planet.id)?.id ?? null,
     });
   }
 

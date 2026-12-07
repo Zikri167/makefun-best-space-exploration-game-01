@@ -76,7 +76,27 @@ export const DATA_VALUES = {
   ruinScan: 25,
   missionStageBonus: 30,
   ringResonance: 20,
+  atlasGroupBonus: 60,
+  moonSighting: 15,
+  signalAnswer: 35,
 };
+
+// The six sample kinds the atlas collects. Five grow on the
+// landable worlds; the sixth is dust scooped from the Amber
+// Comet's tail. Each kind has its own crystal colour and shape
+// so a surface node reads as a specific find, not generic loot.
+export const SAMPLE_KINDS = [
+  { id: 'tide-crystals', name: 'Tide crystals', source: 'Miren shallows', planetId: 'miren', color: '#8fe3e0', deep: '#1d7f7a', shape: 'shard' },
+  { id: 'cryo-cores', name: 'Cryo cores', source: 'Threnos ice', planetId: 'threnos', color: '#dff4ff', deep: '#6f9fc4', shape: 'core' },
+  { id: 'ember-shards', name: 'Ember shards', source: 'Caldera-9 crust', planetId: 'caldera', color: '#ffb06a', deep: '#8a3d16', shape: 'ember' },
+  { id: 'etched-tablets', name: 'Etched tablets', source: 'Ostra ruins', planetId: 'ostra', color: '#f7dc9f', deep: '#8a5a26', shape: 'tablet' },
+  { id: 'lumen-prisms', name: 'Lumen prisms', source: 'Lumen Minor fields', planetId: 'lumen', color: '#d9c2ff', deep: '#5a3a9a', shape: 'prism' },
+  { id: 'comet-dust', name: 'Amber comet dust', source: 'Amber Comet tail', planetId: null, color: '#ffd98a', deep: '#b97e2e', shape: 'dust' },
+];
+
+export function sampleKindForPlanet(planetId) {
+  return SAMPLE_KINDS.find((kind) => kind.planetId === planetId) ?? null;
+}
 
 export const DOCK_PRICES = {
   refuel: 15,
@@ -153,6 +173,7 @@ export const CONTRACT_STAGES = [
   { id: 'recover-samples', title: 'Recover 6 samples', hint: 'Land with L, drive the rover, gather glowing nodes.', goal: 6 },
   { id: 'hollow-saint', title: 'Investigate the Hollow Saint', hint: 'Find the derelict ship west of Anchorhold and scan it.', goal: 1 },
   { id: 'the-choir', title: 'Scan The Choir anomaly', hint: 'Trace the signal to the far north-east and scan it.', goal: 1 },
+  { id: 'atlas-finds', title: 'File 12 atlas finds', hint: 'Worlds, sample kinds, anomalies, moons — press Tab for the atlas.', goal: 12 },
   { id: 'return-home', title: 'Return to Anchorhold Station', hint: 'Dock with F to complete the expedition.', goal: 1 },
 ];
 

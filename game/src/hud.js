@@ -4,6 +4,7 @@
 import { VIEW_WIDTH, VIEW_HEIGHT, PALETTE, SECTOR_HALF_SIZE } from './config.js';
 import { drawPanel, roundRectPath } from './render.js';
 import { contractCardModel, formatMissionClock } from './missions.js';
+import { atlasTotalsOf } from './atlas.js';
 import { maxFuelOf, maxOxygenOf, maxHullOf, dockServicesModel, distanceBetween, shipSpeed, currentFuelReachOf } from './ship.js';
 import { roverDistanceToPad } from './rover.js';
 
@@ -39,12 +40,16 @@ function drawResourcePanel(ctx, state) {
   const x = 14;
   const y = 14;
   const width = 308;
-  const height = state.mode === 'surface' ? 210 : 190;
+  const height = state.mode === 'surface' ? 232 : 212;
   drawPanel(ctx, x, y, width, height);
   ctx.font = '700 16px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amberSoft;
   ctx.fillText(state.mode === 'surface' ? 'ROVER — SURFACE SURVEY' : 'ISV LANTERN', x + 14, y + 24);
+  ctx.font = '700 15px ui-monospace, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = PALETTE.creamDim;
+  ctx.fillText(formatMissionClock(state.time), x + width - 14, y + 24);
 
   if (state.mode === 'surface') {
     drawResourceBar(ctx, x + 14, y + 54, width - 28, 'O2', state.rover.oxygen, state.rover.oxygenMax, state.time);
@@ -52,22 +57,30 @@ function drawResourcePanel(ctx, state) {
     ctx.font = '700 16px ui-monospace, monospace';
     ctx.textAlign = 'left';
     ctx.fillStyle = PALETTE.cream;
-    ctx.fillText(`Lander ${Math.round(roverDistanceToPad(state))} m`, x + 14, y + 122);
+    const padDistance = Math.round(roverDistanceToPad(state));
+    ctx.fillText(`Lander ${padDistance} m`, x + 14, y + 122);
     const remaining = state.surface.nodes.filter((node) => !node.taken).length;
     ctx.fillText(`${remaining} sample nodes left`, x + 14, y + 146);
+    // The cost of getting home, in the only currency that
+    // matters on the surface: seconds of rover oxygen.
+    const returnOxygen = Math.ceil(padDistance / 150);
+    const safe = state.rover.oxygen > returnOxygen + 8;
+    ctx.fillStyle = safe ? PALETTE.teal : PALETTE.danger;
+    ctx.fillText(`Return needs ~${returnOxygen} O2 ${safe ? '· safe' : '· TURN BACK'}`, x + 14, y + 170);
   } else {
     drawResourceBar(ctx, x + 14, y + 54, width - 28, 'FUEL', state.ship.fuel, maxFuelOf(state), state.time);
     drawResourceBar(ctx, x + 14, y + 86, width - 28, 'O2', state.ship.oxygen, maxOxygenOf(state), state.time);
     drawResourceBar(ctx, x + 14, y + 118, width - 28, 'HULL', state.ship.hull, maxHullOf(state), state.time);
   }
+  const atlas = atlasTotalsOf(state);
   ctx.font = '700 16px ui-monospace, monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
-  ctx.fillText(`SAMPLES ${state.exp.samples}`, x + 14, y + height - 32);
-  ctx.fillText(`WORLDS ${state.exp.chartedCount}/${state.sector.planets.length}`, x + 160, y + height - 32);
-  ctx.fillText(`DATA ${state.exp.data}`, x + 14, y + height - 10);
-  ctx.textAlign = 'right';
-  ctx.fillText(formatMissionClock(state.time), x + width - 14, y + height - 10);
+  ctx.fillText(`SAMPLES ${state.exp.samples}`, x + 14, y + height - 34);
+  ctx.fillText(`WORLDS ${state.exp.chartedCount}/${state.sector.planets.length}`, x + 160, y + height - 34);
+  ctx.fillText(`DATA ${state.exp.data}`, x + 14, y + height - 12);
+  ctx.fillStyle = PALETTE.teal;
+  ctx.fillText(`ATLAS ${atlas.found}/${atlas.total}`, x + 160, y + height - 12);
 }
 
 function drawContractCard(ctx, state) {
@@ -100,28 +113,25 @@ function drawContractCard(ctx, state) {
   ctx.fillText(`${model.progress}/${model.goal}`, barX + barWidth + 10, y + 75);
 }
 
-// The expedition nameplate: the game's title, carried on the
-// flight HUD like a brass plate on the bridge — big enough to
-// read in a thumbnail, quiet enough to fly with.
+// The expedition plate: a slim brass strip under the contract
+// card, carrying the survey's name without ever covering the
+// sky the captain is flying through.
 function drawExpeditionNameplate(ctx, state) {
-  if (state.mode !== 'space') return;
-  const width = 560;
+  if (state.mode !== 'space' && state.mode !== 'surface') return;
+  const width = 430;
   const x = (VIEW_WIDTH - width) / 2;
-  const y = VIEW_HEIGHT - 168;
-  roundRectPath(ctx, x, y, width, 66, 12);
-  ctx.fillStyle = 'rgba(8,16,36,0.88)';
+  const y = 100;
+  roundRectPath(ctx, x, y, width, 28, 14);
+  ctx.fillStyle = 'rgba(8,16,36,0.9)';
   ctx.fill();
   ctx.strokeStyle = PALETTE.amber;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
   ctx.lineWidth = 1;
   ctx.textAlign = 'center';
-  ctx.font = '700 32px system-ui, sans-serif';
+  ctx.font = '700 16px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.amberSoft;
-  ctx.fillText('THE AMBER REACH', VIEW_WIDTH / 2, y + 32);
-  ctx.font = '600 16px system-ui, sans-serif';
-  ctx.fillStyle = PALETTE.teal;
-  ctx.fillText('Starfall Cartographer · ISV Lantern survey', VIEW_WIDTH / 2, y + 54);
+  ctx.fillText('THE AMBER REACH · Starfall Cartographer', VIEW_WIDTH / 2, y + 19);
 }
 
 function drawToastBodyIcon(ctx, state, bodyId, cx, cy) {
@@ -184,7 +194,7 @@ function drawToast(ctx, state) {
   const iconRoom = toast.bodyId ? 34 : 0;
   const width = ctx.measureText(toast.text).width + 40 + iconRoom;
   const x = (VIEW_WIDTH - width) / 2;
-  const y = 104;
+  const y = 136;
   roundRectPath(ctx, x, y, width, 30, 15);
   ctx.fillStyle = 'rgba(30,22,6,0.92)';
   ctx.fill();
@@ -274,7 +284,7 @@ function drawDiscoveryLog(ctx, state) {
   // moves under the resource panel on the left.
   const docked = state.mode === 'dock';
   const x = docked ? 14 : VIEW_WIDTH - width - 14;
-  const y = docked ? 200 : state.mode === 'surface' ? 14 : 142;
+  const y = docked ? 238 : state.mode === 'surface' ? 14 : 142;
   const entries = state.exp.log.slice(0, 5);
   const height = 40 + entries.length * 34;
   drawPanel(ctx, x, y, width, height);
@@ -392,6 +402,27 @@ function drawMinimap(ctx, state) {
     ctx.closePath();
     ctx.fill();
   }
+  // Home and the plotted destination wear tiny labels so the
+  // minimap reads as a chart, not a scatter of dots.
+  ctx.font = '700 9.5px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.amberSoft;
+  ctx.fillText('HOME', station.x + 5, station.y + 3);
+  const signal = state.signal?.active;
+  if (signal) {
+    const signalPoint = toMap(signal.x, signal.y);
+    ctx.strokeStyle = '#ff6b5e';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(signalPoint.x, signalPoint.y, 4 + Math.sin(state.time * 5) * 1.2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ff6b5e';
+    ctx.beginPath();
+    ctx.arc(signalPoint.x, signalPoint.y, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffb3a8';
+    ctx.fillText('SOS', signalPoint.x + 6, signalPoint.y + 3);
+  }
   if (state.waypoint) {
     const ship = toMap(state.ship.x, state.ship.y);
     const target = toMap(state.waypoint.x, state.waypoint.y);
@@ -402,6 +433,10 @@ function drawMinimap(ctx, state) {
     ctx.lineTo(target.x, target.y);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.font = '700 9.5px system-ui, sans-serif';
+    ctx.fillStyle = PALETTE.amberSoft;
+    const targetLabel = (state.waypoint.label ?? '').split(' ')[0];
+    ctx.fillText(targetLabel, Math.min(target.x + 5, mapX + mapWidth - 34), target.y - 4);
   }
   const ship = toMap(state.ship.x, state.ship.y);
   ctx.fillStyle = Math.sin(state.time * 5) > 0 ? '#ffffff' : PALETTE.amberSoft;
@@ -430,10 +465,10 @@ function drawPromptAndHints(ctx, state) {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(244,236,217,0.75)';
   const hints = state.mode === 'surface'
-    ? 'WASD drive · E scan obelisk · L lift off at pad · M chart · 0 mute'
+    ? 'WASD drive · E scan obelisk · L lift off at pad · M chart · Tab atlas · 0 mute'
     : state.mode === 'dock'
-      ? 'Click a service or press 1–7 · F / E undock'
-      : 'W thrust · A/D turn · Shift boost · Space brake · E scan/dock · L land · click sets course · T autopilot · M chart';
+      ? 'Click a service or press 1–7 · F / E undock · Tab atlas'
+      : 'W thrust · A/D turn · Shift boost · Space brake · E scan/dock · L land · click sets course · T autopilot · M chart · Tab atlas';
   ctx.fillText(hints, VIEW_WIDTH / 2, VIEW_HEIGHT - 14);
 }
 
@@ -561,9 +596,9 @@ export function drawTitleOverlay(ctx, state) {
   const lines = [
     'W thrust · A/D turn · Shift boost · Space / S brake',
     'E scan & dock · L land / lift off · F dock · click sets course',
-    'T autopilot · M sector chart · wheel zoom · Esc pause · 0 mute',
-    'Watch fuel and oxygen — dock at Anchorhold to refit.',
-    'Solar flares hurt: shelter behind a planet.',
+    'T autopilot · M sector chart · Tab expedition atlas · Esc pause',
+    'File 22 atlas finds — worlds, samples, anomalies, moons.',
+    'Answer distress signals · shelter from flares behind planets.',
   ];
   lines.forEach((line, index) => ctx.fillText(line, VIEW_WIDTH / 2, 436 + index * 22));
 }

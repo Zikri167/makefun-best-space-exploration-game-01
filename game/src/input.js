@@ -14,6 +14,7 @@ export const inputState = {
 const GAME_KEYS = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
   'ShiftLeft', 'ShiftRight', 'Space', 'KeyE', 'KeyF', 'KeyL', 'KeyM', 'KeyT',
+  'Tab', 'KeyJ',
   'KeyP', 'KeyR', 'Escape', 'Enter', 'Digit0', 'Digit1', 'Digit2', 'Digit3',
   'Digit4', 'Digit5', 'Digit6', 'Digit7',
 ]);

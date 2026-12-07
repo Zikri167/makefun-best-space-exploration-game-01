@@ -1,7 +1,8 @@
 // The expedition contract: five stages, the discovery log, toast
 // banners, and the final score. Systems report events here; this
 // module decides what they mean for the contract.
-import { CONTRACT_STAGES, DATA_VALUES } from './config.js';
+import { CONTRACT_STAGES, DATA_VALUES, sampleKindForPlanet } from './config.js';
+import { atlasTotalsOf, expeditionGradeOf, fileAtlasFind } from './atlas.js';
 import { playDiscoveryChime } from './audio.js';
 
 export function formatMissionClock(totalSeconds) {
@@ -59,6 +60,7 @@ function stageProgressOf(state, stage) {
     case 'recover-samples': return Math.min(stage.goal, state.exp.samples);
     case 'hollow-saint': return state.sector.sites[0].investigated ? 1 : 0;
     case 'the-choir': return state.sector.sites[1].investigated ? 1 : 0;
+    case 'atlas-finds': return Math.min(stage.goal, atlasTotalsOf(state).found);
     case 'return-home': return 0;
     default: return 0;
   }
@@ -77,12 +79,26 @@ export function checkContractProgress(state) {
   }
 }
 
+// File an atlas find and pay the group bonus when a whole
+// group — all worlds, all sample kinds — is complete.
+export function recordAtlasFind(state, findId) {
+  const result = fileAtlasFind(state, findId);
+  if (result.isNew && result.groupJustCompleted) {
+    awardData(state, DATA_VALUES.atlasGroupBonus, `Atlas group complete: ${result.group.title}`);
+    showToast(state, `ATLAS — ${result.group.title} complete · +${DATA_VALUES.atlasGroupBonus} DATA`, 4);
+    playDiscoveryChime();
+  }
+  if (result.isNew) checkContractProgress(state);
+  return result;
+}
+
 export function onPlanetCharted(state, planet) {
   state.exp.chartedCount += 1;
   awardData(state, DATA_VALUES.chartPlanet, `Charted ${planet.name} — ${planet.classLabel}`);
   addLogEntry(state, planet.chartLine);
   showToast(state, `DISCOVERY — ${planet.name} charted · +${DATA_VALUES.chartPlanet} DATA`, 3.6, planet);
   playDiscoveryChime();
+  recordAtlasFind(state, `world:${planet.id}`);
   checkContractProgress(state);
 }
 
@@ -92,6 +108,7 @@ export function onSiteInvestigated(state, site) {
   addLogEntry(state, site.chartLine);
   showToast(state, `DISCOVERY — ${site.name} investigated · +${DATA_VALUES.investigateSite} DATA`, 3.6, site);
   playDiscoveryChime();
+  recordAtlasFind(state, `site:${site.id}`);
   checkContractProgress(state);
 }
 
@@ -99,6 +116,15 @@ export function onSampleRecovered(state, planet) {
   state.exp.samples += 1;
   awardData(state, DATA_VALUES.sample, `Sample secured: ${planet.sampleName}`);
   showToast(state, `SAMPLE — ${planet.sampleName} secured · +${DATA_VALUES.sample} DATA`, 2.4, planet);
+  const kind = sampleKindForPlanet(planet.id);
+  if (kind) recordAtlasFind(state, `sample:${kind.id}`);
+  checkContractProgress(state);
+}
+
+// Comet dust is the sixth sample kind: scooping the Amber
+// Comet's tail files it in the atlas like any surface sample.
+export function onCometDustSampled(state, comet) {
+  recordAtlasFind(state, 'sample:comet-dust');
   checkContractProgress(state);
 }
 
@@ -110,6 +136,7 @@ export function onAnomalyScanned(state, anomaly) {
   addLogEntry(state, anomaly.chartLine);
   showToast(state, `ANOMALY — ${anomaly.name} scanned · +${anomaly.dataValue} DATA`, 3.6, anomaly);
   playDiscoveryChime();
+  recordAtlasFind(state, `anomaly:${anomaly.id}`);
   checkContractProgress(state);
 }
 
@@ -129,15 +156,16 @@ export function onRuinScanned(state, loreLine) {
 
 export function computeFinalScore(state) {
   const timeBonus = Math.max(0, 900 - Math.floor(state.time));
+  const atlas = expeditionGradeOf(state);
   const score = Math.round(
     state.exp.dataEarned +
     state.exp.samples * 25 +
     state.exp.chartedCount * 50 +
     state.exp.anomaliesFound * 30 +
+    atlas.finds * 40 +
     discoveryCountOf(state) * 10 +
     Math.max(0, Math.round(state.ship.hull)) +
     timeBonus,
   );
-  const grade = score >= 1350 ? 'S' : score >= 1000 ? 'A' : score >= 650 ? 'B' : 'C';
-  return { score, grade, timeBonus };
+  return { score, grade: atlas.grade, timeBonus, finds: atlas.finds, findsTotal: atlas.total };
 }

@@ -14,6 +14,9 @@ import { createExpedition, addLogEntry, showToast, computeFinalScore } from './m
 import { initAudioOnGesture, toggleMute, playDockClunk, playUiClick, playVictoryFanfare } from './audio.js';
 import { drawSpaceScene, drawSurfaceScene, drawChartScreen, screenToWorld } from './render.js';
 import { drawHud, drawTitleOverlay, drawPauseOverlay, drawEndOverlay, dockButtonRects } from './hud.js';
+import { createAtlas } from './atlas.js';
+import { createSignalState, updateSectorEvents } from './events.js';
+import { drawAtlasScreen } from './atlasview.js';
 import { parseShotRequest, stageShot, updateShotFrame } from './shots.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -27,6 +30,9 @@ function createGame(gameSeed) {
     mode: 'title',
     paused: false,
     chartOpen: false,
+    atlasOpen: false,
+    atlas: createAtlas(),
+    signal: createSignalState(),
     time: 0,
     sector,
     ship,
@@ -100,7 +106,7 @@ function enterDock() {
   state.autopilot = false;
   addLogEntry(state, 'Docked at Anchorhold Station.');
   playDockClunk();
-  if (state.exp.stageIndex >= 4) {
+  if (state.exp.stageIndex >= 5) {
     state.mode = 'victory';
     state.scoreInfo = computeFinalScore(state);
     playVictoryFanfare();
@@ -173,7 +179,9 @@ function updatePrompt() {
       state.promptText = dock.slowEnough ? 'F — Dock at Anchorhold Station' : 'Too fast to dock — brake with Space';
     } else if (found) {
       const known = found.target.charted || found.target.investigated || found.target.scanned;
-      const name = known ? found.target.name : found.kind === 'anomaly' ? 'the anomaly' : 'uncharted body';
+      const name = found.kind === 'signal'
+        ? `the ${found.target.name} distress signal`
+        : known ? found.target.name : found.kind === 'anomaly' ? 'the anomaly' : 'uncharted body';
       state.promptText = state.ship.scanning ? `Scanning ${name}…` : `E — Scan ${name}`;
     } else if (state.ship.scooping) {
       state.promptText = 'Scooping ring fuel at Vesper Prime';
@@ -257,13 +265,20 @@ function stepGame(dt) {
 
   if (keyTapped('KeyM')) {
     state.chartOpen = !state.chartOpen;
+    if (state.chartOpen) state.atlasOpen = false;
+    playUiClick();
+  }
+  if (keyTapped('Tab', 'KeyJ')) {
+    state.atlasOpen = !state.atlasOpen;
+    if (state.atlasOpen) state.chartOpen = false;
     playUiClick();
   }
 
   state.time += dt;
   updateComets(dt);
+  updateSectorEvents(state, dt);
 
-  if (!state.chartOpen) {
+  if (!state.chartOpen && !state.atlasOpen) {
     if (state.mode === 'space') {
       updateShip(state, dt);
       updateParticles(state, dt);
@@ -316,10 +331,14 @@ function renderFrame() {
     drawChartScreen(ctx, state);
     return;
   }
+  if (state.atlasOpen) {
+    drawAtlasScreen(ctx, state, 'open');
+    return;
+  }
   drawHud(ctx, state);
   if (state.paused) drawPauseOverlay(ctx, state);
-  if (state.mode === 'gameover') drawEndOverlay(ctx, state, false);
-  if (state.mode === 'victory') drawEndOverlay(ctx, state, true);
+  if (state.mode === 'gameover') drawAtlasScreen(ctx, state, 'lost');
+  if (state.mode === 'victory') drawAtlasScreen(ctx, state, 'complete');
 }
 
 // Fixed-timestep loop: simulation always advances in 1/60 slices so
